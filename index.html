@@ -12,7 +12,7 @@
 <meta property="og:image" content="preview.png">
 <meta name="theme-color" content="#2563eb">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,111 +102,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .brand {
-  padding: 6px 8px 26px;
+  padding: 12px 8px 20px;
   position: relative;
   cursor: pointer;
   user-select: none;
-  --grad-pos: 0%;
-  --mx: 50%;
-  --my: 50%;
-  isolation: isolate;
 }
 
-.brand-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  position: relative;
-}
-
-.brand-mark {
-  width: 25px;
-  height: 25px;
-  flex-shrink: 0;
-  position: relative;
-  transform: perspective(300px) rotateY(0deg) rotateX(0deg);
-  transition: transform 0.35s var(--ease-out), filter 0.35s ease;
-  filter: drop-shadow(0 2px 5px rgba(37, 99, 235, 0.25));
-}
-.brand-mark svg{ width:100%; height:100%; overflow:visible; }
-.brand-mark .mark-ring{
-  fill:none;
-  stroke:url(#markGradient);
-  stroke-width:1.6;
-  stroke-linecap:round;
-  transition: stroke-dashoffset .5s var(--ease-out);
-}
-.brand-mark .mark-check{
-  fill:none;
-  stroke:url(#markGradient);
-  stroke-width:2.1;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-.brand:hover .brand-mark{
-  transform: perspective(300px) rotateY(calc((var(--mx, 50%) - 50%) * 0.24)) rotateX(calc((50% - var(--my, 50%)) * 0.24)) scale(1.07);
-  filter: drop-shadow(0 5px 12px rgba(37, 99, 235, 0.45));
-}
-
-.brand-name {
-  font-family: 'Plus Jakarta Sans', var(--font-body);
-  font-weight: 800;
-  font-size: 1.48rem;
-  letter-spacing: -0.035em;
-  display: inline-block;
-  position: relative;
-
-  background: linear-gradient(
-    115deg,
-    #0f172a 0%,
-    #1e3a8a calc(var(--grad-pos) * 0.4),
-    #2563eb calc(var(--grad-pos) + 15%),
-    #3b82f6 calc(var(--grad-pos) + 45%),
-    #0f172a 100%
-  );
-  background-size: 220% 100%;
-  background-position: var(--grad-pos) 0%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  transition: background-position 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
-}
-
-.brand-highlight {
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.brand:hover .brand-name {
-  filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.22));
-}
-
-.brand::before{
-  content:'';
-  position:absolute;
-  inset:-10px -14px;
-  z-index:-1;
-  border-radius: 14px;
-  background: radial-gradient(140px circle at var(--mx) var(--my), rgba(37,99,235,0.10), transparent 65%);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events:none;
-}
-.brand:hover::before{ opacity: 1; }
-
-.brand-tagline {
+.brand img {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
   display: block;
-  font-size: 0.625rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
-  margin-top: 3px;
-  text-transform: uppercase;
-  transition: color 0.3s ease;
-}
-
-.brand:hover .brand-tagline {
-  color: var(--text-secondary);
 }
 
 .side-nav{ position:relative; display:flex; flex-direction:column; gap:2px; }
@@ -485,7 +391,7 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
   .app-shell{ grid-template-columns:1fr; max-width:460px; }
   .sidebar{ flex-direction:row; align-items:center; gap:16px; border-right:none; border-bottom:1px solid var(--border-subtle); padding:16px; overflow-x:auto; }
   .brand{ padding:0; }
-  .brand-tagline{ display:none; }
+  .brand img{ max-width:130px; }
   .side-nav{ flex-direction:row; gap:2px; }
   .side-nav-item{ padding:8px 12px; white-space:nowrap; }
   .side-nav-item span{ display:none; }
@@ -505,23 +411,7 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
 
   <aside class="sidebar">
     <div class="brand" id="brandLogo">
-      <div class="brand-header">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 26 26">
-            <defs>
-              <linearGradient id="markGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#1e3a8a"/>
-                <stop offset="55%" stop-color="#2563eb"/>
-                <stop offset="100%" stop-color="#60a5fa"/>
-              </linearGradient>
-            </defs>
-            <path class="mark-ring" d="M13 2.6 L22.8 6.4 V12.6 C22.8 18.4 18.7 21.9 13 23.4 C7.3 21.9 3.2 18.4 3.2 12.6 V6.4 Z"/>
-            <path class="mark-check" d="M8.5 13.1 L11.6 16.2 L17.7 9.6"/>
-          </svg>
-        </span>
-        <span class="brand-name">Cer<span class="brand-highlight">tus</span></span>
-      </div>
-      <span class="brand-tagline">Documentos certos. Decisões seguras.</span>
+      <img src="logo.png" alt="Certus" style="width: 100%; max-width: 180px; height: auto; display: block;">
     </div>
 
     <nav class="side-nav">
@@ -1327,7 +1217,6 @@ async function renderContatosSelect() {
   const valorAtual = select.value;
   select.innerHTML = '<option value="">-- selecionar chave salva --</option>';
 
-  // 1. Busca diretório público do repositório (chaves.json)
   try {
     const res = await fetch('./chaves.json');
     if (res.ok) {
@@ -1341,7 +1230,6 @@ async function renderContatosSelect() {
     }
   } catch (e) {}
 
-  // 2. Busca contatos locais
   const contatos = await carregarContatos();
   contatos.forEach(c => {
     const opt = document.createElement('option');
@@ -1350,7 +1238,6 @@ async function renderContatosSelect() {
     select.appendChild(opt);
   });
 
-  // 3. Perfis do usuário
   const perfis = await carregarPerfis();
   perfis.forEach(p => {
     const opt = document.createElement('option');
@@ -1658,7 +1545,6 @@ async function processarPDF() {
       const origHashBuf = await crypto.subtle.digest('SHA-256', pdfBytes);
       const docId = bufferParaHex(origHashBuf).substring(0, 8).toUpperCase();
 
-      // Servidor de tempo confiável
       const { dataHora: agora, fonte: fonteTempo } = await obterDataHoraConfiavel();
 
       const dia = String(agora.getDate()).padStart(2, '0');
@@ -2136,11 +2022,26 @@ async function gerarLaudoOficialPDF() {
   let curY = PAGE_H - 45;
 
   page.drawRectangle({ x: 0, y: PAGE_H - 6, width: PAGE_W, height: 6, color: isOk ? colors.accent : colors.dangerState });
-  page.drawText('Certus', { x: marginX, y: curY, size: 20, font: fontBold, color: colors.textPrimary });
-  const larguraCertus = fontBold.widthOfTextAtSize('Certus', 20);
-  page.drawText('LAUDO DE AUDITORIA DE SEGURANÇA', { x: marginX + larguraCertus + 12, y: curY + 3, size: 8, font: fontBold, color: isOk ? colors.accent : colors.dangerState });
+
+  try {
+    const logoBuffer = await fetch('./logo.png').then(res => res.arrayBuffer());
+    const certusLogoImg = await pdfDoc.embedPng(logoBuffer);
+    const logoDims = certusLogoImg.scale(0.18);
+    page.drawImage(certusLogoImg, {
+      x: marginX,
+      y: curY - 6,
+      width: logoDims.width,
+      height: logoDims.height
+    });
+  } catch (e) {
+    page.drawText('Certus', { x: marginX, y: curY, size: 20, font: fontBold, color: colors.textPrimary });
+  }
+
+  page.drawText('LAUDO DE AUDITORIA DE SEGURANÇA', {
+    x: PAGE_W - marginX - fontBold.widthOfTextAtSize('LAUDO DE AUDITORIA DE SEGURANÇA', 8),
+    y: curY + 3, size: 8, font: fontBold, color: isOk ? colors.accent : colors.dangerState
+  });
   curY -= 14;
-  page.drawText('Documentos certos. Decisões seguras.', { x: marginX, y: curY, size: 8.5, font: fontRegular, color: colors.textMuted });
   page.drawText(`Emitido em ${carimboEmissao}`, {
     x: PAGE_W - marginX - fontRegular.widthOfTextAtSize(`Emitido em ${carimboEmissao}`, 8),
     y: curY, size: 8, font: fontRegular, color: colors.textMuted
@@ -2304,27 +2205,6 @@ function copiarTextarea(elementId) {
 }
 
 /* ---------- Interatividade ---------- */
-(function initBrandDynamics() {
-  const brandContainer = document.getElementById('brandLogo');
-  if (!brandContainer) return;
-
-  brandContainer.addEventListener('mousemove', (e) => {
-    const rect = brandContainer.getBoundingClientRect();
-    const xPercent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPercent = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-
-    brandContainer.style.setProperty('--grad-pos', `${xPercent}%`);
-    brandContainer.style.setProperty('--mx', `${xPercent}%`);
-    brandContainer.style.setProperty('--my', `${yPercent}%`);
-  });
-
-  brandContainer.addEventListener('mouseleave', () => {
-    brandContainer.style.setProperty('--grad-pos', '0%');
-    brandContainer.style.setProperty('--mx', '50%');
-    brandContainer.style.setProperty('--my', '50%');
-  });
-})();
-
 (function initNavMagnetic() {
   document.querySelectorAll('.side-nav-item').forEach((item) => {
     item.addEventListener('mousemove', (e) => {
