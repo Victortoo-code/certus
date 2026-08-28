@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certus — Documentos certos. Decisões seguras.</title>
+
+<!-- Metatags Open Graph & PWA -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Certus — Documentos certos. Decisões seguras.">
+<meta property="og:description" content="Chancela e validação criptográfica de documentos PDF em tempo real via ECDSA P-256.">
+<meta property="og:image" content="preview.png">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+:root{
+  --bg-canvas:#f1f5f9;
+  --bg-sidebar:#f8fafc;
+  --bg-surface:#ffffff;
+  --bg-surface-raised:#f8fafc;
+  --bg-inset:#f8fafc;
+  --border-subtle:#e2e8f0;
+  --border-strong:#cbd5e1;
+  --text-primary:#0f172a;
+  --text-secondary:#475569;
+  --text-muted:#94a3b8;
+
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:rgba(37,99,235,0.08);
+
+  --state-success:#059669;
+  --state-success-bg:#ecfdf5;
+  --state-success-border:#a7f3d0;
+  --state-danger:#dc2626;
+  --state-danger-bg:#fef2f2;
+  --state-danger-border:#fecaca;
+  --state-warning:#b45309;
+  --state-warning-bg:#fffbeb;
+  --state-warning-border:#fde68a;
+
+  --font-body:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+
+  --radius-sm:8px; --radius-md:12px; --radius-lg:18px;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+body{
+  font-family:var(--font-body);
+  background:var(--bg-canvas);
+  color:var(--text-primary);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px;
+}
+
+::selection{ background:var(--accent); color:#fff; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+.app-shell{
+  width:100%;
+  max-width:920px;
+  min-height:600px;
+  background:var(--bg-surface);
+  border-radius:20px;
+  border:1px solid var(--border-subtle);
+  box-shadow:0 20px 45px -20px rgba(15,23,42,0.18), 0 8px 20px -10px rgba(15,23,42,0.08);
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:220px 1fr;
+  animation:shellIn .5s var(--ease-out) both;
+}
+
+@keyframes shellIn{ from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;} }
+
+/* ---------------- SIDEBAR ---------------- */
+.sidebar{
+  background:var(--bg-sidebar);
+  border-right:1px solid var(--border-subtle);
+  display:flex;
+  flex-direction:column;
+  padding:24px 16px;
+}
+
+.brand {
+  padding: 6px 8px 26px;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  --grad-pos: 0%;
+  --mx: 50%;
+  --my: 50%;
+  isolation: isolate;
+}
+
+.brand-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+}
+
+.brand-mark {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  position: relative;
+  transform: perspective(300px) rotateY(0deg) rotateX(0deg);
+  transition: transform 0.35s var(--ease-out), filter 0.35s ease;
+  filter: drop-shadow(0 2px 5px rgba(37, 99, 235, 0.25));
+}
+.brand-mark svg{ width:100%; height:100%; overflow:visible; }
+.brand-mark .mark-ring{
+  fill:none;
+  stroke:url(#markGradient);
+  stroke-width:1.6;
+  stroke-linecap:round;
+  transition: stroke-dashoffset .5s var(--ease-out);
+}
+.brand-mark .mark-check{
+  fill:none;
+  stroke:url(#markGradient);
+  stroke-width:2.1;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.brand:hover .brand-mark{
+  transform: perspective(300px) rotateY(calc((var(--mx, 50%) - 50%) * 0.24)) rotateX(calc((50% - var(--my, 50%)) * 0.24)) scale(1.07);
+  filter: drop-shadow(0 5px 12px rgba(37, 99, 235, 0.45));
+}
+
+.brand-name {
+  font-family: 'Plus Jakarta Sans', var(--font-body);
+  font-weight: 800;
+  font-size: 1.48rem;
+  letter-spacing: -0.035em;
+  display: inline-block;
+  position: relative;
+
+  background: linear-gradient(
+    115deg,
+    #0f172a 0%,
+    #1e3a8a calc(var(--grad-pos) * 0.4),
+    #2563eb calc(var(--grad-pos) + 15%),
+    #3b82f6 calc(var(--grad-pos) + 45%),
+    #0f172a 100%
+  );
+  background-size: 220% 100%;
+  background-position: var(--grad-pos) 0%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+}
+
+.brand-highlight {
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand:hover .brand-name {
+  filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.22));
+}
+
+.brand::before{
+  content:'';
+  position:absolute;
+  inset:-10px -14px;
+  z-index:-1;
+  border-radius: 14px;
+  background: radial-gradient(140px circle at var(--mx) var(--my), rgba(37,99,235,0.10), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events:none;
+}
+.brand:hover::before{ opacity: 1; }
+
+.brand-tagline {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  margin-top: 3px;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.brand:hover .brand-tagline {
+  color: var(--text-secondary);
+}
+
+.side-nav{ position:relative; display:flex; flex-direction:column; gap:2px; }
+
+.nav-indicator{
+  position:absolute;
+  left:0; top:0;
+  width:3px;
+  background:var(--accent);
+  border-radius:3px;
+  transition:transform .35s var(--ease-spring), height .35s var(--ease-spring);
+}
+
+.side-nav-item{
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px 10px 16px;
+  border:none; background:transparent;
+  color:var(--text-secondary);
+  font-family:var(--font-body);
+  font-size:0.813rem; font-weight:600;
+  border-radius:9px;
+  cursor:pointer; text-align:left;
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  --mx:50%; --my:50%;
+  transition:color .2s ease, background .2s ease, transform .2s var(--ease-out);
+  animation:navItemIn .45s var(--ease-out) both;
+}
+.side-nav-item:nth-child(1){ animation-delay:.03s; }
+.side-nav-item:nth-child(2){ animation-delay:.07s; }
+.side-nav-item:nth-child(3){ animation-delay:.11s; }
+.side-nav-item:nth-child(4){ animation-delay:.15s; }
+@keyframes navItemIn{ from{opacity:0; transform:translateX(-8px);} to{opacity:1; transform:none;} }
+
+.side-nav-item::before{
+  content:'';
+  position:absolute; inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  background:radial-gradient(90px circle at var(--mx) var(--my), var(--accent-soft), transparent 72%);
+  opacity:0;
+  transition:opacity .3s ease;
+  pointer-events:none;
+}
+.side-nav-item:hover::before{ opacity:1; }
+.side-nav-item.active::before{ display:none; }
+
+.side-nav-item svg{ width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; flex-shrink:0; transition:transform .3s var(--ease-spring); }
+.side-nav-item:hover svg{ transform:scale(1.12) rotate(-3deg); }
+.side-nav-item:hover{ color:var(--text-primary); background:rgba(15,23,42,0.04); transform:translateX(1px); }
+.side-nav-item.active{ color:var(--accent); background:#ffffff; box-shadow:0 1px 2px rgba(15,23,42,0.06); }
+.side-nav-item.active:hover{ transform:none; }
+
+.sidebar-spacer{ flex:1; }
+
+.session-card{ margin-top:20px; border-top:1px solid var(--border-subtle); padding-top:16px; }
+.session-empty{ font-size:0.75rem; color:var(--text-muted); padding:8px; line-height:1.5; }
+.session-active{ display:flex; align-items:center; gap:8px; padding:8px; border-radius:10px; background:#ffffff; border:1px solid var(--border-subtle); position:relative; }
+.session-info{ display:flex; flex-direction:column; flex:1; min-width:0; gap:2px; }
+.session-name-row{ display:flex; align-items:center; gap:6px; min-width:0; }
+.session-name{ font-size:0.75rem; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.session-signout{ background:none; border:none; color:var(--text-muted); font-size:0.688rem; cursor:pointer; text-align:left; padding:0; }
+.session-signout:hover{ color:var(--state-danger); }
+
+.status-dot{
+  width:7px; height:7px; border-radius:50%;
+  background:var(--state-success);
+  flex-shrink:0;
+  position:relative;
+}
+.status-dot::after{
+  content:'';
+  position:absolute; inset:-4px;
+  border-radius:50%;
+  background:var(--state-success);
+  opacity:.45;
+  animation:statusPulse 2.2s ease-out infinite;
+}
+@keyframes statusPulse{
+  0%{ transform:scale(0.5); opacity:.5; }
+  75%{ transform:scale(2.1); opacity:0; }
+  100%{ opacity:0; }
+}
+
+/* ---------------- MAIN ---------------- */
+.main-panel{ display:flex; flex-direction:column; min-width:0; }
+
+.panel-header{ padding:26px 34px 18px; border-bottom:1px solid var(--border-subtle); }
+.panel-eyebrow{ font-size:0.688rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; display:block; }
+.panel-title{ font-family:var(--font-body); font-size:1.25rem; font-weight:700; letter-spacing:-0.01em; }
+.panel-subtitle{ font-size:0.813rem; color:var(--text-secondary); margin-top:6px; line-height:1.5; max-width:60ch; }
+
+.panel-body{ padding:26px 34px 34px; overflow-y:auto; }
+
+.tab-panel{ display:none; }
+.tab-panel.active{ display:block; animation:panelIn .35s var(--ease-out) both; }
+@keyframes panelIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+/* ---------------- Elementos comuns ---------------- */
+.notice-box{ display:flex; gap:9px; padding:11px 13px; border-radius:var(--radius-sm); font-size:0.78rem; line-height:1.5; margin-bottom:18px; }
+.notice-box.warning{ background:var(--state-warning-bg); border:1px solid var(--state-warning-border); color:#92400e; }
+.notice-box.info{ background:var(--accent-soft); border:1px solid #bfdbfe; color:#1e40af; }
+.notice-box svg{ width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; flex-shrink:0; margin-top:2px; }
+
+.field-group{ margin-bottom:16px; }
+.field-label{ display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:6px; letter-spacing:0.01em; }
+.field-hint{ font-size:0.688rem; font-weight:400; color:var(--text-muted); }
+
+textarea.key-textarea, .text-input, select.text-input{
+  width:100%; padding:10px 12px;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  color:var(--text-primary);
+  background:var(--bg-inset);
+  outline:none;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+textarea.key-textarea{ min-height:66px; font-family:var(--font-mono); font-size:0.75rem; resize:vertical; word-break:break-all; }
+.text-input{ font-family:var(--font-body); font-size:0.85rem; }
+
+textarea.key-textarea:focus, .text-input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+  background:#ffffff;
+}
+textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-muted); }
+
+.key-row{ display:flex; gap:8px; margin-top:8px; }
+
+.btn-secondary{
+  background:#ffffff;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  padding:8px 13px;
+  font-size:0.78rem; font-weight:600; color:var(--text-secondary);
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  transition:transform .15s var(--ease-out), border-color .15s ease, color .15s ease, background .15s ease;
+}
+.btn-secondary:hover{ color:var(--text-primary); border-color:var(--border-strong); background:#f8fafc; transform:translateY(-1px); }
+.btn-secondary:active{ transform:translateY(0); }
+.btn-secondary.full{ width:100%; }
+
+.btn-submit{
+  width:100%; padding:13px; margin-top:20px;
+  background:var(--accent);
+  color:#ffffff; border:none; border-radius:var(--radius-sm);
+  font-family:inherit; font-size:0.875rem; font-weight:600;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  box-shadow:0 6px 16px -6px rgba(37,99,235,0.45);
+  transition:transform .15s var(--ease-out), box-shadow .15s ease, background .15s ease;
+}
+.btn-submit:hover{ background:var(--accent-hover); transform:translateY(-1px); }
+.btn-submit:active{ transform:translateY(0); }
+.btn-submit:disabled{ opacity:.6; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.spinner{ width:14px; height:14px; border:2px solid rgba(255,255,255,0.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+.keypair-result{ display:none; margin-top:16px; padding-top:16px; border-top:1px dashed var(--border-subtle); }
+
+.fingerprint-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--bg-surface-raised);
+  border:1px solid var(--border-subtle);
+  border-radius:6px; padding:4px 10px;
+  font-family:var(--font-mono);
+  font-size:0.75rem; font-weight:700; color:var(--text-primary);
+}
+
+.drop-zone{
+  border:2px dashed var(--border-strong);
+  border-radius:var(--radius-md);
+  padding:32px 22px; text-align:center;
+  background:var(--bg-inset);
+  cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:11px;
+  transition:border-color .2s ease, background .2s ease, transform .2s var(--ease-out);
+}
+.drop-zone:hover{ border-color:var(--accent); background:var(--accent-soft); }
+.drop-zone.dragover{ border-color:var(--accent); background:var(--accent-soft); transform:scale(0.99); }
+
+.drop-icon-wrapper{ width:46px; height:46px; background:#ffffff; border:1px solid var(--border-subtle); border-radius:11px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(15,23,42,0.05); }
+.drop-icon-wrapper svg{ width:22px; height:22px; stroke:var(--accent); fill:none; stroke-width:2; }
+.drop-title{ font-size:0.85rem; font-weight:600; color:var(--text-primary); }
+.drop-subtitle{ font-size:0.75rem; color:var(--text-muted); }
+
+.file-card{
+  display:none; align-items:center; justify-content:space-between;
+  background:var(--bg-inset);
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  padding:12px 15px; margin-top:14px;
+  animation:fileIn .3s var(--ease-out) both;
+}
+@keyframes fileIn{ from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;} }
+
+.file-details{ display:flex; align-items:center; gap:11px; overflow:hidden; }
+.file-icon svg{ width:21px; height:21px; stroke:var(--accent); fill:none; stroke-width:2; }
+.file-name{ font-size:0.813rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; }
+.file-size{ font-size:0.72rem; color:var(--text-muted); }
+
+.btn-link{ background:none; border:none; color:var(--state-danger); font-size:0.78rem; font-weight:600; cursor:pointer; padding:4px 7px; border-radius:6px; transition:background .15s ease; }
+.btn-link:hover{ background:#fee2e2; }
+
+/* result cards */
+.audit-card{ margin-top:22px; border-radius:var(--radius-md); padding:19px; display:none; }
+.audit-card.success{ background:var(--state-success-bg); border:1px solid var(--state-success-border); }
+.audit-card.danger{ background:var(--state-danger-bg); border:1px solid var(--state-danger-border); }
+.audit-card.shake{ animation:shakeX .5s var(--ease-out); }
+@keyframes shakeX{ 10%,90%{transform:translateX(-1px);} 20%,80%{transform:translateX(2px);} 30%,50%,70%{transform:translateX(-5px);} 40%,60%{transform:translateX(5px);} }
+
+.audit-header{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:0.97rem; margin-bottom:6px; }
+.audit-card.success .audit-header{ color:var(--state-success); }
+.audit-card.danger .audit-header{ color:var(--state-danger); }
+.audit-header svg{ width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2.5; flex-shrink:0; }
+.audit-header svg.icon-pop{ animation:iconPop .45s var(--ease-spring) both; }
+@keyframes iconPop{ from{ transform:scale(.4); opacity:0; } to{ transform:scale(1); opacity:1; } }
+
+.audit-body{ font-size:0.85rem; color:var(--text-secondary); line-height:1.55; }
+
+.signer-banner{ display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.7); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:10px 12px; margin-top:13px; font-size:0.85rem; }
+.signer-avatar{ width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.7rem; flex-shrink:0; }
+
+.hash-panel{ background:rgba(255,255,255,0.7); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:11px; margin-top:13px; display:flex; flex-direction:column; gap:5px; }
+.hash-label{ font-size:0.688rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); }
+.hash-value-wrapper{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hash-value{ font-family:var(--font-mono); font-size:0.75rem; color:var(--text-primary); word-break:break-all; }
+
+.btn-copy-icon{ background:#ffffff; border:1px solid var(--border-subtle); border-radius:6px; padding:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:border-color .15s ease, transform .15s ease; }
+.btn-copy-icon:hover{ border-color:var(--border-strong); transform:translateY(-1px); }
+.btn-copy-icon svg{ width:14px; height:14px; stroke:var(--text-secondary); fill:none; stroke-width:2; }
+
+/* perfis */
+.profile-grid{ display:flex; flex-direction:column; gap:9px; margin-bottom:8px; }
+.profile-card{ display:flex; align-items:center; gap:9px; background:var(--bg-inset); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:11px 13px; transition:border-color .15s ease; }
+.profile-card:hover{ border-color:var(--border-strong); }
+.profile-name{ flex:1; font-weight:600; font-size:0.85rem; }
+
+.active-session-banner{ display:none; align-items:center; gap:10px; background:var(--state-success-bg); border:1px solid var(--state-success-border); border-radius:var(--radius-sm); padding:11px 13px; margin-bottom:18px; font-size:0.85rem; }
+.active-session-banner b{ color:var(--state-success); }
+
+/* ---------------- Modal ---------------- */
+.modal-overlay{ position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; z-index:1000; opacity:0; transition:opacity .2s ease; padding:20px; }
+.modal-overlay.open{ opacity:1; }
+.modal-box{ width:100%; max-width:360px; background:#ffffff; border:1px solid var(--border-subtle); border-radius:var(--radius-lg); padding:22px; box-shadow:0 24px 60px -15px rgba(15,23,42,0.35); transform:translateY(10px) scale(.98); transition:transform .25s var(--ease-spring); }
+.modal-overlay.open .modal-box{ transform:none; }
+.modal-title{ font-size:1.05rem; font-weight:700; margin-bottom:6px; }
+.modal-desc{ font-size:0.8rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px; }
+.modal-input{ margin-bottom:6px; }
+.modal-actions{ display:flex; gap:8px; margin-top:16px; }
+.modal-actions .btn-secondary, .modal-actions .btn-submit{ margin-top:0; flex:1; }
+.btn-danger{ flex:1; background:var(--state-danger); color:#fff; border:none; border-radius:var(--radius-sm); padding:11px; font-weight:600; font-size:0.85rem; cursor:pointer; transition:background .15s ease; }
+.btn-danger:hover{ background:#c2270f; }
+
+/* ---------------- Toasts ---------------- */
+.toast-stack{ position:fixed; bottom:22px; right:22px; display:flex; flex-direction:column; gap:9px; z-index:1100; max-width:320px; }
+.toast{ display:flex; align-items:flex-start; gap:9px; background:#ffffff; border:1px solid var(--border-subtle); border-left:3px solid var(--text-muted); border-radius:10px; padding:11px 13px; font-size:0.8rem; color:var(--text-primary); box-shadow:0 12px 28px -10px rgba(15,23,42,0.25); animation:toastIn .3s var(--ease-out) both; }
+.toast.leaving{ animation:toastOut .25s var(--ease-out) both; }
+.toast.success{ border-left-color:var(--state-success); }
+.toast.error{ border-left-color:var(--state-danger); }
+.toast.warning{ border-left-color:var(--state-warning); }
+.toast.info{ border-left-color:var(--accent); }
+.toast svg{ width:15px; height:15px; flex-shrink:0; margin-top:1px; stroke:currentColor; fill:none; stroke-width:2; }
+.toast.success svg{ color:var(--state-success); }
+.toast.error svg{ color:var(--state-danger); }
+.toast.warning svg{ color:var(--state-warning); }
+.toast.info svg{ color:var(--accent); }
+@keyframes toastIn{ from{opacity:0; transform:translateX(14px);} to{opacity:1; transform:none;} }
+@keyframes toastOut{ from{opacity:1; transform:none;} to{opacity:0; transform:translateX(14px);} }
+
+/* Responsivo */
+@media (max-width:760px){
+  .app-shell{ grid-template-columns:1fr; max-width:460px; }
+  .sidebar{ flex-direction:row; align-items:center; gap:16px; border-right:none; border-bottom:1px solid var(--border-subtle); padding:16px; overflow-x:auto; }
+  .brand{ padding:0; }
+  .brand-tagline{ display:none; }
+  .side-nav{ flex-direction:row; gap:2px; }
+  .side-nav-item{ padding:8px 12px; white-space:nowrap; }
+  .side-nav-item span{ display:none; }
+  .side-nav-item svg{ width:18px; height:18px; }
+  .sidebar-spacer{ display:none; }
+  .session-card{ margin:0; padding:0; border:none; flex-shrink:0; }
+  .session-empty{ display:none; }
+  .panel-header{ padding:20px 20px 14px; }
+  .panel-body{ padding:20px; }
+  .toast-stack{ left:16px; right:16px; bottom:16px; max-width:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="brand" id="brandLogo">
+      <div class="brand-header">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 26 26">
+            <defs>
+              <linearGradient id="markGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e3a8a"/>
+                <stop offset="55%" stop-color="#2563eb"/>
+                <stop offset="100%" stop-color="#60a5fa"/>
+              </linearGradient>
+            </defs>
+            <path class="mark-ring" d="M13 2.6 L22.8 6.4 V12.6 C22.8 18.4 18.7 21.9 13 23.4 C7.3 21.9 3.2 18.4 3.2 12.6 V6.4 Z"/>
+            <path class="mark-check" d="M8.5 13.1 L11.6 16.2 L17.7 9.6"/>
+          </svg>
+        </span>
+        <span class="brand-name">Cer<span class="brand-highlight">tus</span></span>
+      </div>
+      <span class="brand-tagline">Documentos certos. Decisões seguras.</span>
+    </div>
+
+    <nav class="side-nav">
+      <button class="side-nav-item active" data-tab="login" onclick="switchTab('login', this)">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+        <span>Entrar</span>
+      </button>
+      <button class="side-nav-item" data-tab="chaves" onclick="switchTab('chaves', this)">
+        <svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>Chaves</span>
+      </button>
+      <button class="side-nav-item" data-tab="chancelar" onclick="switchTab('chancelar', this)">
+        <svg viewBox="0 0 24 24"><path d="M12 15v5m-3-3h6M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Chancelar</span>
+      </button>
+      <button class="side-nav-item" data-tab="validar" onclick="switchTab('validar', this)">
+        <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>Validar</span>
+      </button>
+      <div class="nav-indicator" id="navIndicator"></div>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+
+    <div class="session-card">
+      <div class="session-empty" id="sessionEmpty">Nenhuma sessão ativa</div>
+      <div class="session-active" id="sessionActive" style="display:none;">
+        <div class="signer-avatar" id="sidebarAvatar">-</div>
+        <div class="session-info">
+          <span class="session-name-row">
+            <span class="status-dot" title="Sessão ativa e chave desbloqueada"></span>
+            <span class="session-name" id="sidebarSessionName">-</span>
+          </span>
+          <button class="session-signout" onclick="logout()">Sair</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-panel">
+    <header class="panel-header">
+      <span class="panel-eyebrow" id="panelEyebrow">Sessão</span>
+      <h2 class="panel-title" id="panelTitle">Entrar</h2>
+      <p class="panel-subtitle" id="panelSubtitle">Entre com um perfil salvo neste computador, ou crie um novo em "Chaves".</p>
+    </header>
+
+    <div class="panel-body">
+
+      <!-- LOGIN -->
+      <section id="login" class="tab-panel active">
+        <div class="active-session-banner" id="activeSessionBanner">
+          <div class="signer-avatar" id="activeSessionAvatar">-</div>
+          <div>Conectado como <b id="activeSessionName">-</b></div>
+          <button class="btn-link" style="margin-left:auto;" onclick="logout()">Sair</button>
+        </div>
+
+        <div class="profile-grid" id="profileGrid"></div>
+        <div class="notice-box info" id="noProfilesNotice">Nenhum perfil salvo neste navegador ainda.</div>
+
+        <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="executarImportacaoPerfil(event)">
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-secondary full" onclick="document.getElementById('importBackupInput').click()">
+            📥 Importar Backup de Perfil (.json)
+          </button>
+          <button class="btn-secondary full" onclick="exportarBackupCompleto()">
+            💾 Exportar Backup Completo
+          </button>
+        </div>
+
+        <div class="notice-box info" style="margin-top:18px;">
+          As chaves ficam salvas neste navegador protegidas por PIN. Armazenadas via IndexedDB para maior segurança e capacidade.
+        </div>
+      </section>
+
+      <!-- CHAVES -->
+      <section id="chaves" class="tab-panel">
+        <button class="btn-submit" id="btnGerarChave" onclick="gerarParDeChaves()">Gerar Novo Par de Chaves</button>
+
+        <div class="keypair-result" id="keypairResult">
+          <div class="field-group">
+            <div class="field-label">🔒 Chave Privada — só sua <span class="field-hint">não compartilhe</span></div>
+            <textarea class="key-textarea" id="generatedPrivateKey" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
+            <div class="key-row">
+              <button class="btn-secondary" onclick="copiarTextarea('generatedPrivateKey')">Copiar</button>
+              <button class="btn-secondary" onclick="usarNaAba('generatedPrivateKey','privateKeyInput','chancelar')">Usar para chancelar</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">🌐 Chave Pública — compartilhe com a equipe <span class="field-hint">usada só para validar</span></div>
+            <textarea class="key-textarea" id="generatedPublicKey" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
+            <div class="key-row">
+              <button class="btn-secondary" onclick="copiarTextarea('generatedPublicKey')">Copiar</button>
+              <button class="btn-secondary" onclick="usarNaAba('generatedPublicKey','publicKeyInput','validar')">Usar para validar</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">ID desta chave</div>
+            <span class="fingerprint-chip" id="keyFingerprintDisplay">-</span>
+          </div>
+
+          <div class="field-group" style="border-top:1px dashed var(--border-subtle); padding-top:16px;">
+            <div class="field-label">Salvar neste dispositivo</div>
+            <input type="text" class="text-input" id="saveProfileName" placeholder="Seu nome" style="margin-bottom:8px;">
+            <input type="password" class="text-input" id="saveProfilePin" placeholder="PIN (mínimo 4 dígitos)">
+            <button class="btn-secondary full" style="margin-top:10px;" onclick="salvarPerfilAtual()">Salvar chave privada protegida por PIN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHANCELAR -->
+      <section id="chancelar" class="tab-panel">
+        <div class="field-group">
+          <div class="field-label">Responsável pela chancela</div>
+          <input type="text" class="text-input" id="signerNameInput" placeholder="Seu nome completo" oninput="atualizarOverlayCarimbo()">
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">Chave Privada <span class="field-hint">de "Entrar" ou "Chaves"</span></div>
+          <textarea class="key-textarea" id="privateKeyInput" placeholder="Entre com um perfil salvo, ou cole aqui sua chave privada"></textarea>
+        </div>
+
+        <!-- Opções de Posição, Páginas e Layout do Carimbo -->
+        <div class="field-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+          <div>
+            <div class="field-label">Layout do Carimbo</div>
+            <select class="text-input" id="stampStyleInput" onchange="atualizarOverlayCarimbo()">
+              <option value="padrao" selected>Padrão (Badge + 3 Linhas)</option>
+              <option value="compacto">Compacto (Linha Única)</option>
+              <option value="expandido">Expandido (Detalhado + FP)</option>
+              <option value="minimalista">Minimalista (Selo Discreto)</option>
+            </select>
+          </div>
+          <div>
+            <div class="field-label">Posição do Carimbo</div>
+            <select class="text-input" id="stampPositionInput" onchange="atualizarOverlayCarimbo()">
+              <option value="top-right" selected>Canto Superior Direito</option>
+              <option value="top-left">Canto Superior Esquerdo</option>
+              <option value="bottom-right">Canto Inferior Direito</option>
+              <option value="bottom-left">Canto Inferior Esquerdo</option>
+            </select>
+          </div>
+          <div>
+            <div class="field-label">Aplicação nas Páginas</div>
+            <select class="text-input" id="stampPagesInput">
+              <option value="all" selected>Todas as Páginas</option>
+              <option value="first">Apenas na Primeira Página</option>
+              <option value="last">Apenas na Última Página</option>
+            </select>
+          </div>
+        </div>
+
+        <input type="file" id="pdfInput" accept="application/pdf" multiple style="display:none">
+        <div class="drop-zone" id="dropZoneSign" onclick="document.getElementById('pdfInput').click()">
+          <div class="drop-icon-wrapper"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+          <div>
+            <div class="drop-title">Arraste os PDFs aqui ou clique para buscar</div>
+            <div class="drop-subtitle">Suporta envio individual ou em lote (múltiplos arquivos)</div>
+          </div>
+        </div>
+
+        <div class="file-card" id="fileInfoSign">
+          <div class="file-details">
+            <div class="file-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <div><div class="file-name" id="fileNameSign">-</div><div class="file-size" id="fileSizeSign">-</div></div>
+          </div>
+          <button class="btn-link" onclick="resetForm('sign')">Remover</button>
+        </div>
+
+        <!-- Painel de Pré-visualização -->
+        <div id="pdfPreviewWrapper" style="display:none; margin-top:16px; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:16px; background:var(--bg-inset); text-align:center;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span>📄 Pré-visualização do Posicionamento (Clique para selecionar o quadrante)</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn-secondary" style="padding:4px 8px; font-size:0.7rem;" onclick="mudarPaginaPreview(-1)">◀ Anterior</button>
+              <span id="previewPageCounter" style="font-size:0.72rem; font-weight:600; color:var(--text-primary);">Pág 1</span>
+              <button class="btn-secondary" style="padding:4px 8px; font-size:0.7rem;" onclick="mudarPaginaPreview(1)">Próxima ▶</button>
+            </div>
+          </div>
+          <div id="previewCanvasContainer" onclick="selecionarQuadrantePorClique(event)" style="position:relative; display:inline-block; max-width:100%; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; background:#ffffff; box-shadow:0 4px 14px rgba(15,23,42,0.08); cursor:crosshair;">
+            <canvas id="pdfPreviewCanvas" style="display:block; max-width:100%; height:auto;"></canvas>
+            <div id="stampOverlayBox" style="position:absolute; pointer-events:none; transition:all 0.25s var(--ease-out);"></div>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="btnProcess" onclick="processarPDF()">Gerar PDF(s) Chancelado(s)</button>
+
+        <div id="resultSign" class="audit-card success">
+          <div class="audit-header">
+            <svg class="icon-pop" id="sealIconSign" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Processamento Concluído com Sucesso
+          </div>
+          <div class="audit-body">O download do arquivo (ou pacote .zip para lotes) foi iniciado.</div>
+          <div class="signer-banner">
+            <div class="signer-avatar" id="signerAvatarSign">-</div>
+            <div>Assinado por <b id="signerNameOutputSign">-</b></div>
+          </div>
+          <div class="hash-panel">
+            <span class="hash-label">Assinatura Digital (Último PDF)</span>
+            <div class="hash-value-wrapper">
+              <span class="hash-value" id="hashOutputSign">-</span>
+              <button class="btn-copy-icon" title="Copiar assinatura" onclick="copiarTexto('hashOutputSign')">
+                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VALIDAR -->
+      <section id="validar" class="tab-panel">
+        <div class="field-group">
+          <div class="field-label">Contato salvo ou oficial</div>
+          <select class="text-input" id="contatoSelect" onchange="selecionarContato()">
+            <option value="">-- selecionar chave salva --</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">Chave Pública <span class="field-hint">obtida com quem chancelou</span></div>
+          <textarea class="key-textarea" id="publicKeyInput" placeholder="Selecione um contato acima, ou cole aqui a chave pública"></textarea>
+        </div>
+
+        <div class="field-group" style="border-top:1px dashed var(--border-subtle); padding-top:14px;">
+          <div class="field-label">Salvar esta chave como contato</div>
+          <input type="text" class="text-input" id="contatoNome" placeholder="Nome do colega" style="margin-bottom:8px;">
+          <button class="btn-secondary full" onclick="salvarContatoAtual()">Salvar chave pública acima</button>
+        </div>
+
+        <input type="file" id="pdfValidateInput" accept="application/pdf" style="display:none">
+        <div class="drop-zone" id="dropZoneVal" onclick="document.getElementById('pdfValidateInput').click()">
+          <div class="drop-icon-wrapper"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+          <div>
+            <div class="drop-title">Arraste o PDF a ser auditado ou clique para buscar</div>
+            <div class="drop-subtitle">Validação instantânea de autoria e integridade</div>
+          </div>
+        </div>
+
+        <div class="file-card" id="fileInfoVal">
+          <div class="file-details">
+            <div class="file-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <div><div class="file-name" id="fileNameVal">-</div><div class="file-size" id="fileSizeVal">-</div></div>
+          </div>
+          <button class="btn-link" onclick="resetForm('val')">Remover</button>
+        </div>
+
+        <button class="btn-submit" id="btnValidate" onclick="validarPDF()">Verificar Autenticidade</button>
+
+        <div id="resultVal" class="audit-card"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const TAG_SELO = "%CHANCELA_CERTUS_V3:";
+const STORAGE_PERFIS = 'certus_perfis_v1';
+const STORAGE_CONTATOS = 'certus_contatos_v1';
+const DB_NAME = 'CertusDB';
+const DB_VERSION = 1;
+
+let sessaoAtual = null;
+let ultimoLaudoData = null;
+let previewPdfDoc = null;
+let previewCurrentPage = 1;
+let perfisCache = [];
+let contatosCache = [];
+
+const TAB_INFO = {
+  login:     { eyebrow:'Sessão',   title:'Entrar',             desc:'Entre com um perfil salvo neste computador, ou crie um novo em "Chaves".' },
+  chaves:    { eyebrow:'Chaves',   title:'Gerenciar Chaves', desc:'Gere seu par de chaves uma única vez e, se quiser, salve-o neste dispositivo protegido por PIN.' },
+  chancelar: { eyebrow:'Assinar', title:'Chancelar Documento', desc:'Confira seus dados e envie o(s) PDF(s). Suporta processamento individual ou em lote.' },
+  validar:   { eyebrow:'Auditoria', title:'Validar Documento', desc:'Envie o PDF recebido e informe a chave pública de quem o assinou.' },
+};
+
+/* ---------- Toasts ---------- */
+const TOAST_ICONS = {
+  success:'<path d="M20 6 9 17l-5-5"/>',
+  error:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  warning:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
+};
+
+function toast(mensagem, tipo) {
+  tipo = tipo || 'info';
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = `toast ${tipo}`;
+  el.innerHTML = `<svg viewBox="0 0 24 24">${TOAST_ICONS[tipo] || TOAST_ICONS.info}</svg><span>${mensagem}</span>`;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 260);
+  }, 3600);
+}
+
+/* ---------- Servidor de Tempo Confiável (TSA) ---------- */
+async function obterDataHoraConfiavel() {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch('https://worldtimeapi.org/api/timezone/Etc/UTC', { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      return { dataHora: new Date(data.utc_datetime), fonte: 'Servidor NTP/UTC Confiável (WorldTimeAPI)' };
+    }
+  } catch (e) {}
+  return { dataHora: new Date(), fonte: 'Relógio Local do Dispositivo' };
+}
+
+/* ---------- Modal ---------- */
+function abrirModal({ title, description, tipo = 'confirm', confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false }) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal-box" role="dialog" aria-modal="true">
+        <div class="modal-title">${title}</div>
+        ${description ? `<div class="modal-desc">${description}</div>` : ''}
+        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="PIN" autocomplete="off">` : ''}
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel">${cancelLabel}</button>
+          <button class="${danger ? 'btn-danger' : 'btn-submit'}" id="modalConfirm" style="margin-top:0;">${confirmLabel}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('open'));
+
+    const input = overlay.querySelector('#modalInput');
+    if (input) setTimeout(() => input.focus(), 60);
+
+    function fechar(valor) {
+      overlay.classList.remove('open');
+      setTimeout(() => overlay.remove(), 200);
+      resolve(valor);
+    }
+    overlay.querySelector('#modalCancel').onclick = () => fechar(null);
+    overlay.querySelector('#modalConfirm').onclick = () => fechar(tipo === 'pin' ? (input.value || null) : true);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(null); });
+    if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') fechar(input.value || null); });
+    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(null); });
+  });
+}
+
+/* ---------- IndexedDB ---------- */
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('perfis')) db.createObjectStore('perfis', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('contatos')) db.createObjectStore('contatos', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('historico')) {
+        const histStore = db.createObjectStore('historico', { keyPath: 'id' });
+        histStore.createIndex('docId', 'docId', { unique: false });
+        histStore.createIndex('hash', 'hash', { unique: false });
+        histStore.createIndex('dataHora', 'dataHora', { unique: false });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+async function idbGetAll(storeName) {
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+async function idbPut(storeName, item) {
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(item);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+
+async function idbDelete(storeName, id) {
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+
+async function migrarLocalStorageParaIDB() {
+  try {
+    const perfisLS = JSON.parse(localStorage.getItem(STORAGE_PERFIS)) || [];
+    for (const p of perfisLS) await idbPut('perfis', p);
+    const contatosLS = JSON.parse(localStorage.getItem(STORAGE_CONTATOS)) || [];
+    for (const c of contatosLS) await idbPut('contatos', c);
+  } catch(e){}
+}
+
+async function carregarPerfis() {
+  perfisCache = await idbGetAll('perfis');
+  if (perfisCache.length === 0) {
+    perfisCache = JSON.parse(localStorage.getItem(STORAGE_PERFIS)) || [];
+  }
+  return perfisCache;
+}
+
+async function carregarContatos() {
+  contatosCache = await idbGetAll('contatos');
+  if (contatosCache.length === 0) {
+    contatosCache = JSON.parse(localStorage.getItem(STORAGE_CONTATOS)) || [];
+  }
+  return contatosCache;
+}
+
+async function registrarHistorico(item) {
+  item.id = item.id || gerarId();
+  item.timestamp = Date.now();
+  await idbPut('historico', item);
+}
+
+/* ---------- Utilidades ---------- */
+function bufferParaBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function base64ParaBuffer(base64) {
+  if (!base64) return new ArrayBuffer(0);
+  const limpo = base64.toString().replace(/-----BEGIN[^-]+-----/g, '').replace(/-----END[^-]+-----/g, '').replace(/\s+/g, '');
+  const binary = atob(limpo);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function bufferParaHex(buffer) {
+  return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function nomeParaIniciais(nome) {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function gerarId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+}
+
+function montarDadosParaAssinar(pdfBytes, payloadStr) {
+  const payloadBytes = new TextEncoder().encode(payloadStr);
+  const separador = new Uint8Array([0]);
+  const combinado = new Uint8Array(pdfBytes.length + separador.length + payloadBytes.length);
+  combinado.set(pdfBytes, 0);
+  combinado.set(separador, pdfBytes.length);
+  combinado.set(payloadBytes, pdfBytes.length + separador.length);
+  return combinado;
+}
+
+function obterFusoUTC() {
+  const offsetMin = new Date().getTimezoneOffset();
+  const sinal = offsetMin > 0 ? '-' : '+';
+  const absMin = Math.abs(offsetMin);
+  const horas = String(Math.floor(absMin / 60)).padStart(2, '0');
+  const mins = String(absMin % 60).padStart(2, '0');
+  return `UTC${sinal}${horas}:${mins}`;
+}
+
+function simplificarUserAgent(ua) {
+  if (!ua) return 'Navegador Não Identificado';
+  let os = 'OS Desconhecido';
+  if (ua.includes('Windows')) os = 'Windows';
+  else if (ua.includes('Macintosh') || ua.includes('Mac OS')) os = 'macOS';
+  else if (ua.includes('Linux')) os = 'Linux';
+  else if (ua.includes('Android')) os = 'Android';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+
+  let browser = 'Navegador Desconhecido';
+  if (ua.includes('Chrome') && !ua.includes('Edg')) browser = 'Chrome';
+  else if (ua.includes('Edg')) browser = 'Edge';
+  else if (ua.includes('Safari') && !ua.includes('Chrome')) browser = 'Safari';
+  else if (ua.includes('Firefox')) browser = 'Firefox';
+
+  return `${browser} em ${os}`;
+}
+
+async function capturarContextoRede() {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch('https://ipwho.is/', { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success) {
+        const local = (data.city && data.region_code) 
+          ? `${data.city}, ${data.region_code} — ${data.country}` 
+          : (data.country || 'Brasil');
+        const isp = (data.connection && data.connection.isp) 
+          ? data.connection.isp 
+          : (data.connection && data.connection.org ? data.connection.org : 'Provedor Local');
+        return { ip: data.ip, local, isp };
+      }
+    }
+  } catch (e) {}
+
+  return { ip: 'Não identificado (Offline)', local: 'Brasil', isp: 'Não identificado' };
+}
+
+/* ---------- Criptografia de Perfil ---------- */
+async function derivarChaveDoPin(pin, saltBuffer) {
+  const pinKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: saltBuffer, iterations: 150000, hash: 'SHA-256' },
+    pinKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+async function criptografarComPin(pin, privateKeyB64) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const chaveDerivada = await derivarChaveDoPin(pin, salt);
+  const dados = new TextEncoder().encode(privateKeyB64);
+  const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chaveDerivada, dados);
+  return { salt: bufferParaBase64(salt.buffer), iv: bufferParaBase64(iv.buffer), cifrado: bufferParaBase64(cifrado) };
+}
+async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64) {
+  const salt = new Uint8Array(base64ParaBuffer(saltB64));
+  const iv = new Uint8Array(base64ParaBuffer(ivB64));
+  const chaveDerivada = await derivarChaveDoPin(pin, salt);
+  const decifrado = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, chaveDerivada, base64ParaBuffer(cifradoB64));
+  return new TextDecoder().decode(decifrado);
+}
+
+/* ---------- Backup ---------- */
+async function exportarBackupCompleto() {
+  const perfis = await carregarPerfis();
+  const contatos = await carregarContatos();
+  const historico = await idbGetAll('historico');
+
+  const backupData = {
+    versao: '3.0',
+    sistema: 'Certus',
+    dataExportacao: new Date().toISOString(),
+    perfis,
+    contatos,
+    historico
+  };
+
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", `certus_backup_completo_${Date.now()}.json`);
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+  toast('Backup completo exportado com sucesso.', 'success');
+}
+
+async function exportarPerfil(id) {
+  const perfis = await carregarPerfis();
+  const p = perfis.find(item => item.id === id);
+  if (!p) return;
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(p, null, 2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", `certus_perfil_${p.nome.toLowerCase().replace(/\s+/g, '_')}.json`);
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+  toast(`Backup de ${p.nome} exportado com sucesso.`, 'success');
+}
+
+function executarImportacaoPerfil(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(evt) {
+    try {
+      const parsed = JSON.parse(evt.target.result);
+
+      if (parsed.perfis && Array.isArray(parsed.perfis)) {
+        for (const p of parsed.perfis) await idbPut('perfis', p);
+        if (parsed.contatos) for (const c of parsed.contatos) await idbPut('contatos', c);
+        if (parsed.historico) for (const h of parsed.historico) await idbPut('historico', h);
+        toast('Backup completo importado com sucesso!', 'success');
+      } else if (parsed.nome && parsed.salt && parsed.cifrado) {
+        if (!parsed.id) parsed.id = gerarId();
+        await idbPut('perfis', parsed);
+        toast(`Perfil de ${parsed.nome} importado com sucesso!`, 'success');
+      } else {
+        throw new Error("Formato de backup inválido.");
+      }
+      renderPerfis();
+    } catch (err) {
+      toast("Erro ao importar backup: " + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+/* ---------- Chaves ---------- */
+async function gerarParDeChaves() {
+  const btn = document.getElementById('btnGerarChave');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Gerando...';
+  try {
+    const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const privateKeyRaw = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+    const publicKeyRaw = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+
+    document.getElementById('generatedPrivateKey').value = bufferParaBase64(privateKeyRaw);
+    document.getElementById('generatedPublicKey').value = bufferParaBase64(publicKeyRaw);
+
+    const fingerprintBuffer = await crypto.subtle.digest('SHA-256', publicKeyRaw);
+    document.getElementById('keyFingerprintDisplay').innerText = bufferParaHex(fingerprintBuffer).substring(0, 16).toUpperCase();
+
+    document.getElementById('keypairResult').style.display = 'block';
+    toast('Par de chaves gerado.', 'success');
+  } finally {
+    btn.disabled = false;
+    btn.innerText = 'Gerar Novo Par de Chaves';
+  }
+}
+
+async function salvarPerfilAtual() {
+  const nome = document.getElementById('saveProfileName').value.trim();
+  const pin = document.getElementById('saveProfilePin').value.trim();
+  const privateKeyB64 = document.getElementById('generatedPrivateKey').value.trim();
+  const publicKeyB64 = document.getElementById('generatedPublicKey').value.trim();
+
+  if (!nome) { toast('Informe seu nome.', 'warning'); document.getElementById('saveProfileName').focus(); return; }
+  if (!pin || pin.length < 4) { toast('Escolha um PIN com pelo menos 4 dígitos.', 'warning'); document.getElementById('saveProfilePin').focus(); return; }
+  if (!privateKeyB64 || !publicKeyB64) { toast('Gere ou cole um par de chaves antes de salvar.', 'warning'); return; }
+
+  try {
+    await importarChavePrivada(privateKeyB64);
+  } catch (e) {
+    toast('A chave privada informada não parece válida.', 'error');
+    return;
+  }
+
+  const { salt, iv, cifrado } = await criptografarComPin(pin, privateKeyB64);
+  const perfil = { id: gerarId(), nome, publicKeyB64, salt, iv, cifrado };
+  await idbPut('perfis', perfil);
+
+  document.getElementById('saveProfileName').value = '';
+  document.getElementById('saveProfilePin').value = '';
+  toast('Perfil salvo no dispositivo via IndexedDB.', 'success');
+  renderPerfis();
+}
+
+function usarNaAba(origemId, destinoId, tabId) {
+  document.getElementById(destinoId).value = document.getElementById(origemId).value;
+  const btn = document.querySelector(`.side-nav-item[data-tab="${tabId}"]`);
+  if (btn) switchTab(tabId, btn);
+}
+
+async function importarChavePrivada(base64) {
+  return crypto.subtle.importKey('pkcs8', base64ParaBuffer(base64), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+}
+async function importarChavePublica(base64) {
+  return crypto.subtle.importKey('spki', base64ParaBuffer(base64), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
+}
+
+/* ---------- Login ---------- */
+async function renderPerfis() {
+  const perfis = await carregarPerfis();
+  const grid = document.getElementById('profileGrid');
+  const notice = document.getElementById('noProfilesNotice');
+  grid.innerHTML = '';
+
+  if (perfis.length === 0) {
+    notice.style.display = 'flex';
+  } else {
+    notice.style.display = 'none';
+    perfis.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'profile-card';
+      card.innerHTML = `
+        <div class="signer-avatar">${nomeParaIniciais(p.nome)}</div>
+        <div class="profile-name">${p.nome}</div>
+        <button class="btn-secondary" onclick="entrarComPerfil('${p.id}')">Entrar</button>
+        <button class="btn-secondary" onclick="exportarPerfil('${p.id}')" title="Baixar Backup (.json)">💾</button>
+        <button class="btn-link" onclick="removerPerfil('${p.id}')">Remover</button>`;
+      grid.appendChild(card);
+    });
+  }
+  atualizarBannerSessao();
+  renderContatosSelect();
+}
+
+async function entrarComPerfil(id) {
+  const perfis = await carregarPerfis();
+  const perfil = perfis.find(p => p.id === id);
+  if (!perfil) return;
+
+  const pin = await abrirModal({
+    title: `Entrar como ${perfil.nome}`,
+    description: 'Digite o PIN para desbloquear a chave privada deste perfil.',
+    tipo: 'pin', confirmLabel: 'Entrar'
+  });
+  if (pin === null) return;
+
+  try {
+    const privateKeyB64 = await descriptografarComPin(pin, perfil.salt, perfil.iv, perfil.cifrado);
+    sessaoAtual = { id: perfil.id, nome: perfil.nome, publicKeyB64: perfil.publicKeyB64, privateKeyB64 };
+
+    document.getElementById('signerNameInput').value = perfil.nome;
+    document.getElementById('privateKeyInput').value = privateKeyB64;
+
+    atualizarBannerSessao();
+    toast(`Sessão iniciada como ${perfil.nome}.`, 'success');
+    const btn = document.querySelector('.side-nav-item[data-tab="chancelar"]');
+    switchTab('chancelar', btn);
+    atualizarOverlayCarimbo();
+  } catch (e) {
+    toast('PIN incorreto.', 'error');
+  }
+}
+
+function logout() {
+  sessaoAtual = null;
+  atualizarBannerSessao();
+  toast('Sessão encerrada.', 'info');
+}
+
+async function removerPerfil(id) {
+  const ok = await abrirModal({
+    title: 'Remover perfil',
+    description: 'Isso apaga a chave salva neste dispositivo. Não é possível desfazer.',
+    tipo: 'confirm', confirmLabel: 'Remover', danger: true
+  });
+  if (!ok) return;
+
+  await idbDelete('perfis', id);
+  if (sessaoAtual && sessaoAtual.id === id) logout();
+  toast('Perfil removido.', 'info');
+  renderPerfis();
+}
+
+function atualizarBannerSessao() {
+  const banner = document.getElementById('activeSessionBanner');
+  const sideEmpty = document.getElementById('sessionEmpty');
+  const sideActive = document.getElementById('sessionActive');
+
+  if (sessaoAtual) {
+    banner.style.display = 'flex';
+    document.getElementById('activeSessionAvatar').innerText = nomeParaIniciais(sessaoAtual.nome);
+    document.getElementById('activeSessionName').innerText = sessaoAtual.nome;
+
+    sideEmpty.style.display = 'none';
+    sideActive.style.display = 'flex';
+    document.getElementById('sidebarAvatar').innerText = nomeParaIniciais(sessaoAtual.nome);
+    document.getElementById('sidebarSessionName').innerText = sessaoAtual.nome;
+  } else {
+    banner.style.display = 'none';
+    sideEmpty.style.display = 'block';
+    sideActive.style.display = 'none';
+  }
+}
+
+/* ---------- Contatos & Diretório Público ---------- */
+async function salvarContatoAtual() {
+  const nome = document.getElementById('contatoNome').value.trim();
+  const publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
+  if (!nome) { toast('Informe o nome do colega.', 'warning'); document.getElementById('contatoNome').focus(); return; }
+  if (!publicKeyB64) { toast('Cole a chave pública antes de salvar.', 'warning'); return; }
+
+  const contato = { id: gerarId(), nome, publicKeyB64 };
+  await idbPut('contatos', contato);
+  document.getElementById('contatoNome').value = '';
+  toast('Contato salvo.', 'success');
+  renderContatosSelect();
+}
+
+async function renderContatosSelect() {
+  const select = document.getElementById('contatoSelect');
+  const valorAtual = select.value;
+  select.innerHTML = '<option value="">-- selecionar chave salva --</option>';
+
+  // 1. Busca diretório público do repositório (chaves.json)
+  try {
+    const res = await fetch('./chaves.json');
+    if (res.ok) {
+      const chavesOficiais = await res.json();
+      chavesOficiais.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.publicKeyB64;
+        opt.textContent = `🏛️ ${c.nome} (Oficial)`;
+        select.appendChild(opt);
+      });
+    }
+  } catch (e) {}
+
+  // 2. Busca contatos locais
+  const contatos = await carregarContatos();
+  contatos.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.publicKeyB64;
+    opt.textContent = c.nome;
+    select.appendChild(opt);
+  });
+
+  // 3. Perfis do usuário
+  const perfis = await carregarPerfis();
+  perfis.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.publicKeyB64;
+    opt.textContent = p.nome + ' (meu perfil)';
+    select.appendChild(opt);
+  });
+  select.value = valorAtual;
+}
+
+function selecionarContato() {
+  const select = document.getElementById('contatoSelect');
+  if (select.value) document.getElementById('publicKeyInput').value = select.value;
+}
+
+/* ---------- Navegação ---------- */
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll('.side-nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+
+  btnEl.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+
+  const info = TAB_INFO[tabId];
+  document.getElementById('panelEyebrow').innerText = info.eyebrow;
+  document.getElementById('panelTitle').innerText = info.title;
+  document.getElementById('panelSubtitle').innerText = info.desc;
+
+  atualizarIndicadorNav(btnEl);
+}
+
+function atualizarIndicadorNav(btn) {
+  const indicator = document.getElementById('navIndicator');
+  if (!btn || !indicator) return;
+  const horizontal = window.matchMedia('(max-width: 760px)').matches;
+  if (horizontal) {
+    indicator.style.width = btn.offsetWidth + 'px';
+    indicator.style.height = '3px';
+    indicator.style.left = '0';
+    indicator.style.top = 'auto';
+    indicator.style.bottom = '0';
+    indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+  } else {
+    indicator.style.width = '3px';
+    indicator.style.height = btn.offsetHeight + 'px';
+    indicator.style.left = '0';
+    indicator.style.bottom = 'auto';
+    indicator.style.top = '0';
+    indicator.style.transform = `translateY(${btn.offsetTop}px)`;
+  }
+}
+
+window.addEventListener('resize', () => {
+  const ativo = document.querySelector('.side-nav-item.active');
+  if (ativo) atualizarIndicadorNav(ativo);
+});
+
+/* ---------- Upload e Preview ---------- */
+function setupDragAndDrop(dropZoneId, inputId, infoId, nameId, sizeId) {
+  const zone = document.getElementById(dropZoneId);
+  const input = document.getElementById(inputId);
+
+  ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, e => { e.preventDefault(); zone.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, e => { e.preventDefault(); zone.classList.remove('dragover'); }));
+
+  zone.addEventListener('drop', (e) => {
+    if (e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      atualizarInfoArquivo(input.files, infoId, nameId, sizeId);
+      if (inputId === 'pdfInput') carregarEPreviewPDF(input.files[0]);
+    }
+  });
+  input.addEventListener('change', () => {
+    if (input.files.length) {
+      atualizarInfoArquivo(input.files, infoId, nameId, sizeId);
+      if (inputId === 'pdfInput') carregarEPreviewPDF(input.files[0]);
+    }
+  });
+}
+setupDragAndDrop('dropZoneSign', 'pdfInput', 'fileInfoSign', 'fileNameSign', 'fileSizeSign');
+setupDragAndDrop('dropZoneVal', 'pdfValidateInput', 'fileInfoVal', 'fileNameVal', 'fileSizeVal');
+
+function atualizarInfoArquivo(files, infoId, nameId, sizeId) {
+  if (files.length === 1) {
+    document.getElementById(nameId).innerText = files[0].name;
+    document.getElementById(sizeId).innerText = (files[0].size / 1024).toFixed(1) + ' KB';
+  } else {
+    let totalSize = 0;
+    for (let i = 0; i < files.length; i++) totalSize += files[i].size;
+    document.getElementById(nameId).innerText = `${files.length} arquivos selecionados em lote`;
+    document.getElementById(sizeId).innerText = (totalSize / 1024).toFixed(1) + ' KB total';
+  }
+  document.getElementById(infoId).style.display = 'flex';
+}
+
+async function carregarEPreviewPDF(file) {
+  if (!file || !window.pdfjsLib) return;
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    previewPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    previewCurrentPage = 1;
+    await renderizarPaginaPreview(previewCurrentPage);
+    document.getElementById('pdfPreviewWrapper').style.display = 'block';
+  } catch (e) {
+    document.getElementById('pdfPreviewWrapper').style.display = 'none';
+  }
+}
+
+async function renderizarPaginaPreview(numPagina) {
+  if (!previewPdfDoc) return;
+  const canvas = document.getElementById('pdfPreviewCanvas');
+  const ctx = canvas.getContext('2d');
+  const page = await previewPdfDoc.getPage(numPagina);
+
+  const targetWidth = 380;
+  const viewportInitial = page.getViewport({ scale: 1.0 });
+  const scale = targetWidth / viewportInitial.width;
+  const viewport = page.getViewport({ scale });
+
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  document.getElementById('previewPageCounter').innerText = `Pág ${numPagina} de ${previewPdfDoc.numPages}`;
+  atualizarOverlayCarimbo();
+}
+
+function mudarPaginaPreview(delta) {
+  if (!previewPdfDoc) return;
+  const novaPagina = previewCurrentPage + delta;
+  if (novaPagina >= 1 && novaPagina <= previewPdfDoc.numPages) {
+    previewCurrentPage = novaPagina;
+    renderizarPaginaPreview(previewCurrentPage);
+  }
+}
+
+function selecionarQuadrantePorClique(event) {
+  const container = document.getElementById('previewCanvasContainer');
+  const rect = container.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  const isRight = x > (rect.width / 2);
+  const isBottom = y > (rect.height / 2);
+
+  let novaPosicao = 'top-right';
+  if (!isRight && !isBottom) novaPosicao = 'top-left';
+  if (isRight && !isBottom) novaPosicao = 'top-right';
+  if (!isRight && isBottom) novaPosicao = 'bottom-left';
+  if (isRight && isBottom) novaPosicao = 'bottom-right';
+
+  document.getElementById('stampPositionInput').value = novaPosicao;
+  atualizarOverlayCarimbo();
+}
+
+function atualizarOverlayCarimbo() {
+  const overlay = document.getElementById('stampOverlayBox');
+  const positionSelect = document.getElementById('stampPositionInput');
+  const styleSelect = document.getElementById('stampStyleInput');
+  if (!overlay || !positionSelect || !styleSelect) return;
+
+  const position = positionSelect.value;
+  const style = styleSelect.value;
+
+  const nomeInput = document.getElementById('signerNameInput').value.trim();
+  const nomeExibicao = nomeInput ? (nomeInput.length > 20 ? nomeInput.substring(0, 18) + '...' : nomeInput) : 'SEU NOME AQUI';
+  const iniciais = nomeParaIniciais(nomeInput || 'SEU NOME AQUI');
+
+  const agora = new Date();
+  const dia = String(agora.getDate()).padStart(2, '0');
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const ano = agora.getFullYear();
+  const hora = String(agora.getHours()).padStart(2, '0');
+  const min = String(agora.getMinutes()).padStart(2, '0');
+  const dataStr = `${dia}/${mes}/${ano} ${hora}:${min}`;
+  const docIdStr = "A1B2C3D4";
+
+  overlay.style.top = 'auto'; overlay.style.bottom = 'auto';
+  overlay.style.left = 'auto'; overlay.style.right = 'auto';
+  overlay.style.display = 'flex'; overlay.style.alignItems = 'center';
+  overlay.style.boxSizing = 'border-box'; overlay.style.borderRadius = '3px';
+  overlay.style.boxShadow = '0 2px 8px rgba(15,23,42,0.18)';
+  overlay.style.textAlign = 'left'; overlay.style.backdropFilter = 'blur(1px)';
+
+  if (style === 'compacto') {
+    overlay.style.width = '205px'; overlay.style.height = '18px';
+    overlay.style.background = '#f0f7ff'; overlay.style.border = '1px solid #2563eb';
+    overlay.style.padding = '0 6px'; overlay.style.flexDirection = 'row';
+    overlay.innerHTML = `<div style="font-size:0.50rem; font-weight:700; color:#2563eb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%;">CHANCELADO: ${nomeExibicao} | ${dataStr} | ID: ${docIdStr}</div>`;
+  } else if (style === 'minimalista') {
+    overlay.style.width = '155px'; overlay.style.height = '25px';
+    overlay.style.background = '#ffffff'; overlay.style.border = '1px solid #94a3b8';
+    overlay.style.padding = '3px 6px'; overlay.style.flexDirection = 'column';
+    overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
+    overlay.innerHTML = `
+      <div style="font-size:0.52rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Chancelado por ${nomeExibicao}</div>
+      <div style="font-size:0.46rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">${dataStr} — ID ${docIdStr}</div>`;
+  } else if (style === 'expandido') {
+    overlay.style.width = '210px'; overlay.style.height = '40px';
+    overlay.style.background = '#f8fafc'; overlay.style.border = '1px solid #bfdbfe'; overlay.style.borderLeft = '3px solid #2563eb';
+    overlay.style.padding = '4px 6px'; overlay.style.flexDirection = 'column';
+    overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
+    overlay.innerHTML = `
+      <div style="font-size:0.53rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.2;">Chancelado por: ${nomeExibicao}</div>
+      <div style="font-size:0.46rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Data/Hora: ${dataStr} (UTC) • Doc ID: ${docIdStr}</div>
+      <div style="font-size:0.42rem; font-style:italic; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Segurança: ECDSA P-256 / SHA-256 • Key ID: FINGERPRINT</div>`;
+  } else {
+    overlay.style.width = '180px'; overlay.style.height = '32px';
+    overlay.style.background = '#f8fafc'; overlay.style.border = '1px solid #cbd5e1';
+    overlay.style.padding = '2px 4px'; overlay.style.flexDirection = 'row';
+    overlay.style.justifyContent = 'flex-start'; overlay.style.alignItems = 'center'; overlay.style.gap = '5px';
+    overlay.innerHTML = `
+      <div style="width:2.5px; height:26px; background:#2563eb; border-radius:1px; flex-shrink:0;"></div>
+      <div style="width:20px; height:20px; background:#2563eb; color:#ffffff; font-size:0.52rem; font-weight:800; border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:-0.5px;">${iniciais}</div>
+      <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; flex:1;">
+        <div style="font-size:0.50rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Chancelado por: ${nomeExibicao}</div>
+        <div style="font-size:0.45rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Data: ${dataStr} • ID: ${docIdStr}</div>
+        <div style="font-size:0.40rem; font-style:italic; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Segurança Criptográfica ECDSA P-256</div>
+      </div>`;
+  }
+
+  const margin = 8;
+  if (position === 'top-right') { overlay.style.top = margin + 'px'; overlay.style.right = margin + 'px'; }
+  else if (position === 'top-left') { overlay.style.top = margin + 'px'; overlay.style.left = margin + 'px'; }
+  else if (position === 'bottom-right') { overlay.style.bottom = margin + 'px'; overlay.style.right = margin + 'px'; }
+  else if (position === 'bottom-left') { overlay.style.bottom = margin + 'px'; overlay.style.left = margin + 'px'; }
+}
+
+function resetForm(type) {
+  if (type === 'sign') {
+    document.getElementById('pdfInput').value = '';
+    document.getElementById('fileInfoSign').style.display = 'none';
+    document.getElementById('resultSign').style.display = 'none';
+    document.getElementById('pdfPreviewWrapper').style.display = 'none';
+    previewPdfDoc = null;
+  } else {
+    document.getElementById('pdfValidateInput').value = '';
+    document.getElementById('fileInfoVal').style.display = 'none';
+    document.getElementById('resultVal').style.display = 'none';
+  }
+}
+
+/* ---------- Busca do selo ---------- */
+function encontrarPosicaoSelo(uint8Array) {
+  const JANELA = Math.min(uint8Array.length, 20000);
+  const inicioJanela = uint8Array.length - JANELA;
+  const trecho = uint8Array.subarray(inicioJanela);
+
+  let textoTrecho = '';
+  for (let i = 0; i < trecho.length; i++) textoTrecho += String.fromCharCode(trecho[i]);
+
+  let posRelativa = textoTrecho.lastIndexOf(TAG_SELO);
+  if (posRelativa === -1) posRelativa = textoTrecho.lastIndexOf("%CHANCELA_ECDSA_V3:");
+  if (posRelativa === -1) return -1;
+
+  let corte = inicioJanela + posRelativa;
+  if (corte > 0 && uint8Array[corte - 1] === 10) corte--;
+  if (corte > 0 && uint8Array[corte - 1] === 13) corte--;
+  return corte;
+}
+
+function calcularPosicaoSelo(pos, width, height, stampW, stampH, margin = 10) {
+  if (pos === 'top-left') return { x: margin, y: height - stampH - margin };
+  if (pos === 'bottom-right') return { x: width - stampW - margin, y: margin };
+  if (pos === 'bottom-left') return { x: margin, y: margin };
+  return { x: width - stampW - margin, y: height - stampH - margin };
+}
+
+/* ---------- Chancelar ---------- */
+async function processarPDF() {
+  const btn = document.getElementById('btnProcess');
+  if (btn.disabled) return;
+
+  const fileInput = document.getElementById('pdfInput');
+  const privateKeyB64 = document.getElementById('privateKeyInput').value.trim();
+  const nomeResponsavel = document.getElementById('signerNameInput').value.trim();
+  const posSeloOption = document.getElementById('stampPositionInput').value;
+  const paginasSeloOption = document.getElementById('stampPagesInput').value;
+  const estiloSeloOption = document.getElementById('stampStyleInput').value;
+
+  const files = Array.from(fileInput.files);
+
+  if (!nomeResponsavel) { toast('Informe o nome do responsável pela chancela.', 'warning'); document.getElementById('signerNameInput').focus(); return; }
+  if (!privateKeyB64) { toast('Informe a chave privada.', 'warning'); return; }
+  if (!files || files.length === 0) { toast('Selecione pelo menos um arquivo PDF.', 'warning'); return; }
+
+  const iniciais = nomeParaIniciais(nomeResponsavel);
+  btn.disabled = true;
+  const isBatch = files.length > 1;
+  btn.innerHTML = `<span class="spinner"></span> Chancelando ${files.length} arquivo(s)...`;
+
+  try {
+    const privateKey = await importarChavePrivada(privateKeyB64);
+    const zip = isBatch ? new JSZip() : null;
+    let ultimoHashSign = '';
+
+    for (let idx = 0; idx < files.length; idx++) {
+      const file = files[idx];
+      if (isBatch) btn.innerHTML = `<span class="spinner"></span> Processando ${idx + 1} de ${files.length}...`;
+
+      const fileBuffer = await file.arrayBuffer();
+      const pdfBytes = new Uint8Array(fileBuffer);
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+
+      const origHashBuf = await crypto.subtle.digest('SHA-256', pdfBytes);
+      const docId = bufferParaHex(origHashBuf).substring(0, 8).toUpperCase();
+
+      // Servidor de tempo confiável
+      const { dataHora: agora, fonte: fonteTempo } = await obterDataHoraConfiavel();
+
+      const dia = String(agora.getDate()).padStart(2, '0');
+      const mes = String(agora.getMonth() + 1).padStart(2, '0');
+      const ano = agora.getFullYear();
+      const hora = String(agora.getHours()).padStart(2, '0');
+      const min = String(agora.getMinutes()).padStart(2, '0');
+      const seg = String(agora.getSeconds()).padStart(2, '0');
+      const dataHoraChancela = `${dia}/${mes}/${ano} ${hora}:${min}:${seg}`;
+
+      const contextoRede = await capturarContextoRede();
+      const fuso = obterFusoUTC();
+      const uaSimplificado = simplificarUserAgent(navigator.userAgent);
+
+      const pubKeyFingerprint = await (async () => {
+        try {
+          const fpBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(privateKeyB64));
+          return bufferParaHex(fpBuf).substring(0, 16).toUpperCase();
+        } catch(e) { return 'N/A'; }
+      })();
+
+      const pdfDoc = await PDFDocument.load(pdfBytes);
+      
+      pdfDoc.setTitle(`Documento Chancelado — ${file.name}`);
+      pdfDoc.setAuthor(nomeResponsavel);
+      pdfDoc.setSubject('Chancela Criptográfica e Validação de Segurança Certus');
+      pdfDoc.setKeywords(['Certus', 'ECDSA', 'SHA-256', 'Autenticidade', 'Segurança', 'ISO-32000']);
+      pdfDoc.setCreator('Certus Security Suite v3.0');
+      pdfDoc.setProducer('Certus Security Engine');
+      pdfDoc.setCreationDate(agora);
+      pdfDoc.setModificationDate(agora);
+
+      const pages = pdfDoc.getPages();
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+
+      const baseBlue = rgb(0.145, 0.388, 0.921);
+      const shadeBlue1 = rgb(0.231, 0.510, 0.965);
+      const shadeBlue2 = rgb(0.118, 0.251, 0.686);
+
+      let paginasAlvo = [];
+      if (paginasSeloOption === 'first') paginasAlvo = [pages[0]];
+      else if (paginasSeloOption === 'last') paginasAlvo = [pages[pages.length - 1]];
+      else paginasAlvo = pages;
+
+      paginasAlvo.forEach((page) => {
+        const { width, height } = page.getSize();
+        let nomeExibicao = nomeResponsavel;
+        if (nomeExibicao.length > 28) nomeExibicao = nomeExibicao.substring(0, 26) + '...';
+
+        if (estiloSeloOption === 'compacto') {
+          const textoSelo = `CHANCELADO: ${nomeExibicao} | ${dataHoraChancela} | ID: ${docId}`;
+          const stampW = fontBold.widthOfTextAtSize(textoSelo, 5.0) + 12;
+          const stampH = 12;
+          const { x, y } = calcularPosicaoSelo(posSeloOption, width, height, stampW, stampH, 10);
+
+          page.drawRectangle({ x, y, width: stampW, height: stampH, color: rgb(0.98, 0.98, 1), borderColor: baseBlue, borderWidth: 0.5 });
+          page.drawText(textoSelo, { x: x + 6, y: y + 3.5, size: 5.0, font: fontBold, color: baseBlue });
+
+        } else if (estiloSeloOption === 'minimalista') {
+          const linha1 = `Chancelado por ${nomeExibicao}`;
+          const linha2 = `${dataHoraChancela} — ID ${docId}`;
+          const stampW = Math.max(fontBold.widthOfTextAtSize(linha1, 4.8), font.widthOfTextAtSize(linha2, 4.2)) + 10;
+          const stampH = 16;
+          const { x, y } = calcularPosicaoSelo(posSeloOption, width, height, stampW, stampH, 10);
+
+          page.drawRectangle({ x, y, width: stampW, height: stampH, color: rgb(1, 1, 1), borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.4 });
+          page.drawText(linha1, { x: x + 5, y: y + 9, size: 4.8, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
+          page.drawText(linha2, { x: x + 5, y: y + 3, size: 4.2, font, color: rgb(0.4, 0.4, 0.4) });
+
+        } else if (estiloSeloOption === 'expandido') {
+          const linha1 = `Chancelado por: ${nomeExibicao}`;
+          const linha2 = `Data/Hora: ${dataHoraChancela} (UTC) • Doc ID: ${docId}`;
+          const linha3 = `Segurança: ECDSA P-256 / SHA-256 • Key ID: ${pubKeyFingerprint}`;
+          const stampW = 160; const stampH = 28;
+          const { x, y } = calcularPosicaoSelo(posSeloOption, width, height, stampW, stampH, 10);
+
+          page.drawRectangle({ x, y, width: stampW, height: stampH, color: rgb(0.97, 0.98, 1.0), borderColor: baseBlue, borderWidth: 0.6 });
+          page.drawRectangle({ x, y, width: 3, height: stampH, color: baseBlue });
+          page.drawText(linha1, { x: x + 8, y: y + 19, size: 5.2, font: fontBold, color: rgb(0.1, 0.1, 0.2) });
+          page.drawText(linha2, { x: x + 8, y: y + 11, size: 4.4, font, color: rgb(0.3, 0.3, 0.4) });
+          page.drawText(linha3, { x: x + 8, y: y + 3.5, size: 4.0, font: fontItalic, color: rgb(0.4, 0.4, 0.5) });
+
+        } else {
+          const linha1 = `Chancelado por: ${nomeExibicao}`;
+          const linha2 = `Data: ${dataHoraChancela}  •  ID: ${docId}`;
+          const linha3 = `Segurança Criptográfica ECDSA P-256 / SHA-256`;
+
+          const fontSize1 = 5.2, fontSize2 = 4.4, fontSize3 = 4.0;
+          const w1 = fontBold.widthOfTextAtSize(linha1, fontSize1);
+          const w2 = font.widthOfTextAtSize(linha2, fontSize2);
+          const w3 = fontItalic.widthOfTextAtSize(linha3, fontSize3);
+          const maxTextWidth = Math.max(w1, w2, w3);
+
+          const badgeSize = 18, accentWidth = 2.5, gapAfterBadge = 5, paddingX = 5, stampHeight = 23;
+          const stampWidth = accentWidth + paddingX + badgeSize + gapAfterBadge + maxTextWidth + paddingX;
+
+          const { x, y } = calcularPosicaoSelo(posSeloOption, width, height, stampWidth, stampHeight, 10);
+
+          page.drawRectangle({ x, y, width: stampWidth, height: stampHeight, color: rgb(0.980, 0.985, 0.995), borderColor: rgb(0.82, 0.85, 0.90), borderWidth: 0.5 });
+          page.drawRectangle({ x, y, width: accentWidth, height: stampHeight, color: baseBlue });
+
+          for (let i = 0; i < stampHeight; i += 2.0) {
+            const yEnd = Math.min(y + stampHeight, y + i + 1.2);
+            page.drawLine({ start: { x: x, y: y + i }, end: { x: x + accentWidth, y: yEnd }, thickness: 0.35, color: shadeBlue1, opacity: 0.45 });
+          }
+
+          const badgeX = x + accentWidth + paddingX;
+          const badgeY = y + (stampHeight - badgeSize) / 2;
+          page.drawRectangle({ x: badgeX, y: badgeY, width: badgeSize, height: badgeSize, color: baseBlue });
+
+          const initialsWidth = fontBold.widthOfTextAtSize(iniciais, 7.5);
+          page.drawText(iniciais, { x: badgeX + (badgeSize - initialsWidth) / 2, y: badgeY + 6.3, size: 7.5, font: fontBold, color: rgb(1, 1, 1) });
+
+          const textX = badgeX + badgeSize + gapAfterBadge;
+          page.drawText(linha1, { x: textX, y: y + stampHeight - 7.0, size: fontSize1, font: fontBold, color: rgb(0.08, 0.12, 0.22) });
+          page.drawText(linha2, { x: textX, y: y + stampHeight - 13.8, size: fontSize2, font, color: rgb(0.35, 0.40, 0.50) });
+          page.drawText(linha3, { x: textX, y: y + 3.2, size: fontSize3, font: fontItalic, color: rgb(0.50, 0.55, 0.65) });
+        }
+      });
+
+      const pdfGeradoBytes = await pdfDoc.save();
+
+      const payloadChancela = {
+        docId: docId,
+        nome: nomeResponsavel,
+        dataHora: dataHoraChancela,
+        fonteTempo: fonteTempo,
+        utcOffset: fuso,
+        ip: contextoRede.ip,
+        local: contextoRede.local,
+        isp: contextoRede.isp,
+        dispositivo: uaSimplificado,
+        idioma: navigator.language || 'pt-BR',
+        totalPaginas: pages.length,
+        tamanhoBytes: pdfBytes.length,
+        keyFingerprint: pubKeyFingerprint
+      };
+
+      const payloadJsonStr = JSON.stringify(payloadChancela);
+      const payloadB64 = btoa(unescape(encodeURIComponent(payloadJsonStr)));
+
+      const dadosParaAssinar = montarDadosParaAssinar(pdfGeradoBytes, payloadJsonStr);
+      const assinaturaBuffer = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, dadosParaAssinar);
+      const assinaturaB64 = bufferParaBase64(assinaturaBuffer);
+      ultimoHashSign = assinaturaB64;
+
+      const encoder = new TextEncoder();
+      const seloBytes = encoder.encode(`\n${TAG_SELO}${assinaturaB64}|${payloadB64}`);
+
+      const pdfFinalBytes = new Uint8Array(pdfGeradoBytes.length + seloBytes.length);
+      pdfFinalBytes.set(pdfGeradoBytes, 0);
+      pdfFinalBytes.set(seloBytes, pdfGeradoBytes.length);
+
+      const finalHashBuf = await crypto.subtle.digest('SHA-256', pdfFinalBytes);
+      await registrarHistorico({
+        docId: docId,
+        hash: bufferParaHex(finalHashBuf).toUpperCase(),
+        tipo: 'chancela',
+        nomeArquivo: file.name,
+        payload: payloadChancela,
+        assinaturaB64
+      });
+
+      if (isBatch) {
+        zip.file(file.name.replace(/\.pdf$/i, '_chancelado.pdf'), pdfFinalBytes);
+      } else {
+        const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = file.name.replace(/\.pdf$/i, '_chancelado.pdf');
+        link.click();
+      }
+    }
+
+    if (isBatch) {
+      btn.innerHTML = `<span class="spinner"></span> Compactando lote (.zip)...`;
+      const zipContent = await zip.generateAsync({ type: 'blob' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(zipContent);
+      link.download = `lote_chancelados_${Date.now()}.zip`;
+      link.click();
+      toast(`${files.length} documentos chancelados e baixados em lote (.zip)!`, 'success');
+    } else {
+      toast('Documento chancelado com sucesso.', 'success');
+    }
+
+    document.getElementById('hashOutputSign').innerText = ultimoHashSign;
+    document.getElementById('signerNameOutputSign').innerText = nomeResponsavel;
+    document.getElementById('signerAvatarSign').innerText = iniciais;
+
+    const resultCard = document.getElementById('resultSign');
+    resultCard.style.display = 'block';
+    const icon = document.getElementById('sealIconSign');
+    icon.classList.remove('icon-pop');
+    void icon.offsetWidth;
+    icon.classList.add('icon-pop');
+
+  } catch (err) {
+    toast('Erro ao processar PDF(s): ' + (err.message || err), 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerText = 'Gerar PDF(s) Chancelado(s)';
+  }
+}
+
+/* ---------- Validar ---------- */
+async function validarPDF() {
+  const btn = document.getElementById('btnValidate');
+  if (btn.disabled) return;
+
+  const fileInput = document.getElementById('pdfValidateInput');
+  const statusDiv = document.getElementById('resultVal');
+  const publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
+
+  if (!publicKeyB64) { toast('Selecione um contato salvo ou cole a chave pública.', 'warning'); return; }
+  if (!fileInput.files[0]) { toast('Selecione um arquivo PDF para auditar.', 'warning'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Auditando...';
+
+  try {
+    const file = fileInput.files[0];
+    const fileBuffer = await file.arrayBuffer();
+    const fileBytes = new Uint8Array(fileBuffer);
+
+    const origHashBuf = await crypto.subtle.digest('SHA-256', fileBytes);
+    const fileHashHex = bufferParaHex(origHashBuf).toUpperCase();
+
+    const contextoValidador = await capturarContextoRede();
+    const { dataHora: agora } = await obterDataHoraConfiavel();
+
+    const dia = String(agora.getDate()).padStart(2, '0');
+    const mes = String(agora.getMonth() + 1).padStart(2, '0');
+    const ano = agora.getFullYear();
+    const hora = String(agora.getHours()).padStart(2, '0');
+    const min = String(agora.getMinutes()).padStart(2, '0');
+    const seg = String(agora.getSeconds()).padStart(2, '0');
+    const dataHoraValidacao = `${dia}/${mes}/${ano} ${hora}:${min}:${seg}`;
+
+    let valido = false;
+    let motivoIrregularidade = "";
+    let payloadChancela = { 
+      docId: 'N/A', nome: 'Não identificado', dataHora: 'Não identificada', utcOffset: 'N/A',
+      fonteTempo: 'Não registrada', ip: 'N/A', local: 'N/A', isp: 'N/A', dispositivo: 'N/A', idioma: 'N/A',
+      totalPaginas: 'N/A', tamanhoBytes: 'N/A', keyFingerprint: 'N/A' 
+    };
+    let assinaturaB64 = 'N/A';
+
+    let publicKey = null;
+    try {
+      publicKey = await importarChavePublica(publicKeyB64);
+    } catch (errKey) {
+      motivoIrregularidade = "Chave pública informada possui formato inválido ou corrompido.";
+    }
+
+    const posSelo = encontrarPosicaoSelo(fileBytes);
+    if (posSelo === -1) {
+      motivoIrregularidade = motivoIrregularidade || "Documento não possui selo ou chancela criptográfica gravada.";
+    } else {
+      const decoder = new TextDecoder();
+      const textoSelo = decoder.decode(fileBytes.subarray(posSelo));
+      const match = textoSelo.match(/%CHANCELA_(?:ECDSA|CERTUS)_V3:([A-Za-z0-9+/=]+)\|([A-Za-z0-9+/=]+)/);
+      if (!match) {
+        motivoIrregularidade = motivoIrregularidade || "O selo criptográfico encontrado no arquivo está corrompido ou foi adulterado.";
+      } else {
+        assinaturaB64 = match[1];
+        const payloadB64 = match[2];
+        let payloadJsonStr = '';
+        try {
+          payloadJsonStr = decodeURIComponent(escape(atob(payloadB64)));
+          const parsed = JSON.parse(payloadJsonStr);
+          payloadChancela = {
+            docId: parsed.docId || 'N/A',
+            nome: parsed.nome || 'Não identificado',
+            dataHora: parsed.dataHora || 'Não registrada',
+            fonteTempo: parsed.fonteTempo || 'Não registrada',
+            utcOffset: parsed.utcOffset || 'N/A',
+            ip: parsed.ip || 'N/A',
+            local: parsed.local || 'N/A',
+            isp: parsed.isp || 'N/A',
+            dispositivo: parsed.dispositivo || 'N/A',
+            idioma: parsed.idioma || 'N/A',
+            totalPaginas: parsed.totalPaginas || 'N/A',
+            tamanhoBytes: parsed.tamanhoBytes ? `${parsed.tamanhoBytes.toLocaleString('pt-BR')} bytes` : 'N/A',
+            keyFingerprint: parsed.keyFingerprint || 'N/A'
+          };
+        } catch (e) {
+          payloadChancela.nome = 'Não identificado';
+          payloadJsonStr = payloadChancela.nome;
+        }
+
+        if (publicKey) {
+          const bytesOriginaisPDF = fileBytes.subarray(0, posSelo);
+          const dadosParaVerificar = montarDadosParaAssinar(bytesOriginaisPDF, payloadJsonStr);
+          valido = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, base64ParaBuffer(assinaturaB64), dadosParaVerificar);
+          if (!valido) {
+            motivoIrregularidade = "Assinatura digital inválida: o conteúdo do PDF foi alterado após a chancela ou a chave pública informada pertence a outro signatário.";
+          }
+        }
+      }
+    }
+
+    ultimoLaudoData = {
+      valido,
+      motivoIrregularidade: motivoIrregularidade || (valido ? "" : "Documento irregular"),
+      laudoId: gerarId(),
+      fileName: file.name,
+      fileSize: (file.size / 1024).toFixed(1) + ' KB (' + file.size.toLocaleString('pt-BR') + ' bytes)',
+      fileHash: fileHashHex,
+      assinaturaB64,
+      publicKeyB64,
+      chancela: payloadChancela,
+      validacao: {
+        validadorNome: sessaoAtual ? sessaoAtual.nome : 'Validador não autenticado',
+        dataHora: dataHoraValidacao,
+        utcOffset: obterFusoUTC(),
+        ip: contextoValidador.ip,
+        local: contextoValidador.local,
+        isp: contextoValidador.isp,
+        dispositivo: simplificarUserAgent(navigator.userAgent)
+      }
+    };
+
+    await registrarHistorico({
+      docId: payloadChancela.docId,
+      hash: fileHashHex,
+      tipo: 'validacao',
+      nomeArquivo: file.name,
+      valido: valido,
+      payload: payloadChancela
+    });
+
+    if (valido) {
+      statusDiv.className = "audit-card success";
+      statusDiv.innerHTML = `
+        <div class="audit-header">
+          <svg class="icon-pop" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Documento autêntico e inalterado
+        </div>
+        <div class="audit-body">Nada foi modificado desde a chancela realizada por <b>${payloadChancela.nome}</b> em <b>${payloadChancela.dataHora} (${payloadChancela.utcOffset})</b>.</div>
+        <div class="signer-banner"><div class="signer-avatar">${nomeParaIniciais(payloadChancela.nome || '')}</div><div>Assinado por <b>${payloadChancela.nome || ''}</b></div></div>
+        <div class="hash-panel">
+          <span class="hash-label">Assinatura Verificada</span>
+          <div class="hash-value-wrapper">
+            <span class="hash-value" id="hashValSuccess">${assinaturaB64}</span>
+            <button class="btn-copy-icon" title="Copiar assinatura" onclick="copiarTexto('hashValSuccess')">
+              <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
+          📄 Baixar Laudo Oficial de Auditoria (PDF)
+        </button>`;
+      toast('Documento autêntico.', 'success');
+    } else {
+      statusDiv.className = "audit-card danger";
+      statusDiv.innerHTML = `
+        <div class="audit-header"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Irregularidade detectada</div>
+        <div class="audit-body">${motivoIrregularidade}</div>
+        <div class="signer-banner"><div class="signer-avatar">${nomeParaIniciais(payloadChancela.nome || '?')}</div><div>Signatário declarado: <b>${payloadChancela.nome || 'Não identificado'}</b></div></div>
+        <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
+          📄 Baixar Laudo Oficial de Irregularidade (PDF)
+        </button>`;
+      statusDiv.style.display = 'block';
+      statusDiv.classList.remove('shake'); void statusDiv.offsetWidth; statusDiv.classList.add('shake');
+      toast('Documento ou assinatura irregular.', 'error');
+    }
+  } catch (e) {
+    toast('Erro inesperado ao processar arquivo.', 'error');
+  } finally {
+    statusDiv.style.display = 'block';
+    btn.disabled = false;
+    btn.innerText = 'Verificar Autenticidade';
+  }
+}
+
+/* ---------- Emissão do Laudo PDF ---------- */
+async function gerarLaudoOficialPDF() {
+  if (!ultimoLaudoData) {
+    toast('Nenhum resultado de validação disponível.', 'warning');
+    return;
+  }
+
+  const d = ultimoLaudoData;
+  const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
+  const pdfDoc = await PDFDocument.create();
+  const PAGE_W = 595.28, PAGE_H = 841.89;
+  let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
+
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+  const fontMono = await pdfDoc.embedFont(StandardFonts.Courier);
+
+  const colors = {
+    accent: rgb(0.145, 0.388, 0.921),
+    accentDeep: rgb(0.118, 0.227, 0.541),
+    textPrimary: rgb(0.059, 0.090, 0.165),
+    textSecondary: rgb(0.278, 0.333, 0.412),
+    textMuted: rgb(0.580, 0.639, 0.722),
+    border: rgb(0.886, 0.910, 0.941),
+    bgCard: rgb(0.973, 0.980, 0.988),
+    white: rgb(1, 1, 1),
+    successState: rgb(0.020, 0.588, 0.412),
+    successBg: rgb(0.925, 0.992, 0.961),
+    successBorder: rgb(0.655, 0.953, 0.816),
+    dangerState: rgb(0.863, 0.149, 0.149),
+    dangerBg: rgb(0.996, 0.949, 0.949),
+    dangerBorder: rgb(0.996, 0.792, 0.792)
+  };
+
+  const marginX = 45;
+  const contentWidth = PAGE_W - (marginX * 2);
+  const isOk = d.valido;
+
+  const quebrarLinhas = (texto, font, size, maxW) => {
+    const palavras = texto.split(' ');
+    const linhas = [];
+    let atual = '';
+    palavras.forEach((p) => {
+      const tentativa = atual ? `${atual} ${p}` : p;
+      if (font.widthOfTextAtSize(tentativa, size) > maxW && atual) {
+        linhas.push(atual);
+        atual = p;
+      } else {
+        atual = tentativa;
+      }
+    });
+    if (atual) linhas.push(atual);
+    return linhas;
+  };
+
+  const desenharParagrafoJustificado = (pg, texto, x, yStart, maxW, size, font, color, lineHeight) => {
+    const linhas = quebrarLinhas(texto, font, size, maxW);
+    let y = yStart;
+    linhas.forEach((linha, idx) => {
+      const isLast = idx === linhas.length - 1;
+      const palavras = linha.split(' ');
+      if (!isLast && palavras.length > 1) {
+        const larguraPalavras = palavras.reduce((acc, p) => acc + font.widthOfTextAtSize(p, size), 0);
+        const gap = (maxW - larguraPalavras) / (palavras.length - 1);
+        let cx = x;
+        palavras.forEach((p, i) => {
+          pg.drawText(p, { x: cx, y, size, font, color });
+          cx += font.widthOfTextAtSize(p, size) + (i < palavras.length - 1 ? gap : 0);
+        });
+      } else {
+        pg.drawText(linha, { x, y, size, font, color });
+      }
+      y -= lineHeight;
+    });
+    return { y, linhas };
+  };
+
+  const agoraEmissao = new Date();
+  const carimboEmissao = agoraEmissao.toLocaleString('pt-BR');
+
+  const desenharMarcaDagua = (pg) => {
+    const texto = isOk ? 'AUTÊNTICO' : 'IRREGULAR';
+    const cor = isOk ? colors.successState : colors.dangerState;
+    pg.drawText(texto, {
+      x: PAGE_W / 2 - 170,
+      y: PAGE_H / 2 - 40,
+      size: 62,
+      font: fontBold,
+      color: cor,
+      opacity: 0.06,
+      rotate: degrees(35)
+    });
+  };
+  desenharMarcaDagua(page);
+
+  let curY = PAGE_H - 45;
+
+  page.drawRectangle({ x: 0, y: PAGE_H - 6, width: PAGE_W, height: 6, color: isOk ? colors.accent : colors.dangerState });
+  page.drawText('Certus', { x: marginX, y: curY, size: 20, font: fontBold, color: colors.textPrimary });
+  const larguraCertus = fontBold.widthOfTextAtSize('Certus', 20);
+  page.drawText('LAUDO DE AUDITORIA DE SEGURANÇA', { x: marginX + larguraCertus + 12, y: curY + 3, size: 8, font: fontBold, color: isOk ? colors.accent : colors.dangerState });
+  curY -= 14;
+  page.drawText('Documentos certos. Decisões seguras.', { x: marginX, y: curY, size: 8.5, font: fontRegular, color: colors.textMuted });
+  page.drawText(`Emitido em ${carimboEmissao}`, {
+    x: PAGE_W - marginX - fontRegular.widthOfTextAtSize(`Emitido em ${carimboEmissao}`, 8),
+    y: curY, size: 8, font: fontRegular, color: colors.textMuted
+  });
+
+  curY -= 16;
+  page.drawLine({ start: { x: marginX, y: curY }, end: { x: marginX + contentWidth, y: curY }, thickness: 1, color: colors.border });
+  curY -= 22;
+
+  const statusBg = isOk ? colors.successBg : colors.dangerBg;
+  const statusBorder = isOk ? colors.successBorder : colors.dangerBorder;
+  const statusTextColor = isOk ? colors.successState : colors.dangerState;
+  const statusTitle = isOk ? 'DOCUMENTO AUTÊNTICO E INALTERADO' : 'DOCUMENTO IRREGULAR OU ADULTERADO';
+  const statusSub = isOk
+    ? 'A assinatura criptográfica ECDSA P-256 é válida e o arquivo não sofreu modificações desde a chancela.'
+    : (d.motivoIrregularidade || 'A verificação falhou: o arquivo foi modificado após a chancela ou a assinatura é inválida.');
+
+  const boxHeight = 50;
+  page.drawRectangle({
+    x: marginX, y: curY - boxHeight, width: contentWidth, height: boxHeight,
+    color: statusBg, borderColor: statusBorder, borderWidth: 1
+  });
+  page.drawRectangle({ x: marginX, y: curY - boxHeight, width: 4, height: boxHeight, color: statusTextColor });
+
+  page.drawText(statusTitle, { x: marginX + 16, y: curY - 20, size: 11, font: fontBold, color: statusTextColor });
+  page.drawText(statusSub, { x: marginX + 16, y: curY - 36, size: 8, font: fontRegular, color: colors.textSecondary, maxWidth: contentWidth - 32 });
+
+  curY -= (boxHeight + 22);
+
+  let secaoAtual = 0;
+  const desenharCardSecao = (tituloSecao, linhasInfo) => {
+    secaoAtual += 1;
+
+    page.drawText(`${secaoAtual}. ${tituloSecao.toUpperCase()}`, { x: marginX, y: curY - 6, size: 8.5, font: fontBold, color: colors.accentDeep });
+    curY -= 12;
+    page.drawLine({ start: { x: marginX, y: curY }, end: { x: marginX + contentWidth, y: curY }, thickness: 0.5, color: colors.border });
+    curY -= 12;
+
+    const cardPadding = 10;
+    const rowHeight = 15;
+    const innerHeight = (linhasInfo.length * rowHeight) + (cardPadding * 2) - 4;
+
+    page.drawRectangle({
+      x: marginX, y: curY - innerHeight, width: contentWidth, height: innerHeight,
+      color: colors.bgCard, borderColor: colors.border, borderWidth: 1
+    });
+    page.drawRectangle({ x: marginX, y: curY - innerHeight, width: 3, height: innerHeight, color: colors.border });
+
+    let lineY = curY - cardPadding - 7;
+    linhasInfo.forEach(([rotulo, valor, isCode]) => {
+      page.drawText(rotulo, { x: marginX + cardPadding + 5, y: lineY, size: 7.8, font: fontBold, color: colors.textSecondary });
+
+      const valStr = String(valor || '-');
+      const fontToUse = isCode ? fontMono : fontRegular;
+      const sizeToUse = isCode ? 7.2 : 7.8;
+
+      let displayVal = valStr;
+      if (displayVal.length > 68) displayVal = displayVal.substring(0, 65) + '...';
+
+      page.drawText(displayVal, { x: marginX + 165, y: lineY, size: sizeToUse, font: fontToUse, color: colors.textPrimary });
+      lineY -= rowHeight;
+    });
+
+    curY -= (innerHeight + 16);
+  };
+
+  desenharCardSecao('Dados do Arquivo Auditado', [
+    ['Nome do Arquivo:', d.fileName, false],
+    ['Tamanho / Formato:', d.fileSize, false],
+    ['Total de Páginas:', d.chancela.totalPaginas, false],
+    ['Hash SHA-256 (íntegra atual):', d.fileHash, true]
+  ]);
+
+  desenharCardSecao('Origem da Chancela (Momento da Assinatura)', [
+    ['Doc ID:', d.chancela.docId || 'N/A', true],
+    ['Responsável / Signatário:', d.chancela.nome, false],
+    ['Data/Hora da Chancela:', `${d.chancela.dataHora} (${d.chancela.utcOffset})`, false],
+    ['Fonte do Carimbo de Tempo:', d.chancela.fonteTempo || 'Servidor Interno', false],
+    ['IP de Origem (Signatário):', d.chancela.ip, true],
+    ['Provedor de Internet (ISP):', d.chancela.isp, false],
+    ['Localização do Signatário:', d.chancela.local, false],
+    ['Dispositivo / Navegador:', d.chancela.dispositivo, false],
+    ['Fingerprint da Chave:', d.chancela.keyFingerprint, true],
+    ['Assinatura ECDSA (Base64):', d.assinaturaB64, true]
+  ]);
+
+  desenharCardSecao('Trilha de Auditoria (Momento da Validação)', [
+    ['ID Único deste Laudo:', d.laudoId, true],
+    ['Data/Hora da Validação:', `${d.validacao.dataHora} (${d.validacao.utcOffset})`, false],
+    ['Validador Responsável:', d.validacao.validadorNome, false],
+    ['IP do Validador:', d.validacao.ip, true],
+    ['Provedor do Validador:', d.validacao.isp, false],
+    ['Localização do Validador:', d.validacao.local, false],
+    ['Dispositivo do Validador:', d.validacao.dispositivo, false]
+  ]);
+
+  if (curY < 200) { desenharMarcaDagua(page); page = pdfDoc.addPage([PAGE_W, PAGE_H]); desenharMarcaDagua(page); curY = PAGE_H - 55; }
+
+  secaoAtual += 1;
+  page.drawText(`${secaoAtual}. METODOLOGIA E OBSERVAÇÕES`, { x: marginX, y: curY - 6, size: 8.5, font: fontBold, color: colors.accentDeep });
+  curY -= 12;
+  page.drawLine({ start: { x: marginX, y: curY }, end: { x: marginX + contentWidth, y: curY }, thickness: 0.5, color: colors.border });
+  curY -= 16;
+
+  const metodologiaTexto = 'A verificação compara o conteúdo binário do arquivo (hash SHA-256) com a assinatura digital ECDSA (curva P-256) gravada no selo, decifrada com a chave pública informada acima. Qualquer alteração de um único byte no PDF após a chancela invalida a assinatura e é detectada por este processo.';
+  const resultadoMetodologia = desenharParagrafoJustificado(page, metodologiaTexto, marginX, curY, contentWidth, 8, fontRegular, colors.textSecondary, 12);
+  curY = resultadoMetodologia.y;
+
+  curY -= 4;
+  const avisoTitulo = 'Aviso importante:';
+  const avisoTexto = 'Esta chancela é uma assinatura digital (ECDSA P-256), útil como evidência técnica de integridade e autoria, mas não é uma Certificação Digital ICP-Brasil nem possui validade jurídica automática.';
+  const avisoPaddingX = 10;
+  const avisoMaxW = contentWidth - (avisoPaddingX * 2);
+  const avisoLineHeight = 11;
+  const avisoLinhasPreview = quebrarLinhas(avisoTexto, fontRegular, 7.5, avisoMaxW);
+  const avisoBoxH = 16 + (avisoLinhasPreview.length * avisoLineHeight) + 12;
+
+  page.drawRectangle({
+    x: marginX, y: curY - avisoBoxH, width: contentWidth, height: avisoBoxH,
+    color: rgb(1, 0.984, 0.902), borderColor: colors.border, borderWidth: 1
+  });
+  page.drawText(avisoTitulo, { x: marginX + avisoPaddingX, y: curY - 15, size: 7.8, font: fontBold, color: colors.textPrimary });
+  desenharParagrafoJustificado(page, avisoTexto, marginX + avisoPaddingX, curY - 28, avisoMaxW, 7.5, fontRegular, colors.textSecondary, avisoLineHeight);
+
+  curY -= (avisoBoxH + 18);
+
+  const desenharRodape = (pg, indice, total) => {
+    const footerY = 34;
+    pg.drawLine({ start: { x: marginX, y: footerY + 14 }, end: { x: marginX + contentWidth, y: footerY + 14 }, thickness: 0.5, color: colors.border });
+    pg.drawText('Documento gerado automaticamente pelo Certus — validação auditável via par de chaves ECDSA P-256 / SHA-256.', {
+      x: marginX, y: footerY + 4, size: 6.5, font: fontRegular, color: colors.textMuted
+    });
+    pg.drawText(`Laudo ${d.laudoId}  ·  Emitido em ${carimboEmissao}`, {
+      x: marginX, y: footerY - 5, size: 6.5, font: fontItalic, color: colors.textMuted
+    });
+    const paginaTxt = `Página ${indice} de ${total}`;
+    pg.drawText(paginaTxt, {
+      x: marginX + contentWidth - fontRegular.widthOfTextAtSize(paginaTxt, 6.5),
+      y: footerY - 5, size: 6.5, font: fontRegular, color: colors.textMuted
+    });
+  };
+
+  const totalPaginas = pdfDoc.getPageCount();
+  pdfDoc.getPages().forEach((pg, idx) => desenharRodape(pg, idx + 1, totalPaginas));
+
+  const pdfBytes = await pdfDoc.save();
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `Laudo-Certus-${d.laudoId.substring(0, 8)}.pdf`;
+  link.click();
+
+  toast('Laudo de Auditoria gerado em PDF.', 'success');
+}
+
+function copiarTexto(elementId) {
+  navigator.clipboard.writeText(document.getElementById(elementId).innerText).then(() => toast('Copiado para a área de transferência.', 'success'));
+}
+function copiarTextarea(elementId) {
+  navigator.clipboard.writeText(document.getElementById(elementId).value).then(() => toast('Copiado para a área de transferência.', 'success'));
+}
+
+/* ---------- Interatividade ---------- */
+(function initBrandDynamics() {
+  const brandContainer = document.getElementById('brandLogo');
+  if (!brandContainer) return;
+
+  brandContainer.addEventListener('mousemove', (e) => {
+    const rect = brandContainer.getBoundingClientRect();
+    const xPercent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPercent = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    brandContainer.style.setProperty('--grad-pos', `${xPercent}%`);
+    brandContainer.style.setProperty('--mx', `${xPercent}%`);
+    brandContainer.style.setProperty('--my', `${yPercent}%`);
+  });
+
+  brandContainer.addEventListener('mouseleave', () => {
+    brandContainer.style.setProperty('--grad-pos', '0%');
+    brandContainer.style.setProperty('--mx', '50%');
+    brandContainer.style.setProperty('--my', '50%');
+  });
+})();
+
+(function initNavMagnetic() {
+  document.querySelectorAll('.side-nav-item').forEach((item) => {
+    item.addEventListener('mousemove', (e) => {
+      const rect = item.getBoundingClientRect();
+      const xPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const yPercent = ((e.clientY - rect.top) / rect.height) * 100;
+      item.style.setProperty('--mx', `${xPercent}%`);
+      item.style.setProperty('--my', `${yPercent}%`);
+    });
+  });
+})();
+
+/* ---------- Service Worker & Inicialização ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('load', async () => {
+  await migrarLocalStorageParaIDB();
+  await renderPerfis();
+  setTimeout(() => atualizarIndicadorNav(document.querySelector('.side-nav-item.active')), 80);
+});
+</script>
+
+</body>
+</html>
