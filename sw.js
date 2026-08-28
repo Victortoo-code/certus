@@ -1,9 +1,11 @@
-const CACHE_NAME = 'certus-v1';
+const CACHE_NAME = 'certus-v2';
 const ASSETS = [
   './',
   './index.html',
   './chaves.json',
-  './manifest.json'
+  './manifest.json',
+  './favicon.png',
+  './preview.png'
 ];
 
 self.addEventListener('install', (e) => {
