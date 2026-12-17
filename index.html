@@ -1903,7 +1903,7 @@ async function validarPDF() {
           </div>
         </div>
         <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
-          📄 Baixar Laudo Oficial de Auditoria (PDF)
+          📄 Baixar Laudo de Verificação de Integridade (PDF)
         </button>`;
       toast('Documento autêntico.', 'success');
     } else {
@@ -1913,7 +1913,7 @@ async function validarPDF() {
         <div class="audit-body">${esc(motivoIrregularidade)}</div>
         <div class="signer-banner"><div class="signer-avatar">${esc(nomeParaIniciais(payloadChancela.nome || '?'))}</div><div>Signatário declarado: <b>${esc(payloadChancela.nome || 'Não identificado')}</b></div></div>
         <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
-          📄 Baixar Laudo Oficial de Irregularidade (PDF)
+          📄 Baixar Laudo de Verificação de Integridade — Irregularidade (PDF)
         </button>`;
       statusDiv.style.display = 'block';
       statusDiv.classList.remove('shake'); void statusDiv.offsetWidth; statusDiv.classList.add('shake');
@@ -2043,8 +2043,8 @@ async function gerarLaudoOficialPDF() {
     page.drawText('Certus', { x: marginX, y: curY, size: 20, font: fontBold, color: colors.textPrimary });
   }
 
-  page.drawText('LAUDO DE AUDITORIA DE SEGURANÇA', {
-    x: PAGE_W - marginX - fontBold.widthOfTextAtSize('LAUDO DE AUDITORIA DE SEGURANÇA', 8),
+  page.drawText('LAUDO DE VERIFICAÇÃO DE INTEGRIDADE', {
+    x: PAGE_W - marginX - fontBold.widthOfTextAtSize('LAUDO DE VERIFICAÇÃO DE INTEGRIDADE', 8),
     y: curY + 3, size: 8, font: fontBold, color: isOk ? colors.accent : colors.dangerState
   });
   curY -= 14;
@@ -2194,7 +2194,7 @@ async function gerarLaudoOficialPDF() {
   link.download = `Laudo-Certus-${d.laudoId.substring(0, 8)}.pdf`;
   link.click();
 
-  toast('Laudo de Auditoria gerado em PDF.', 'success');
+  toast('Laudo de Verificação de Integridade gerado em PDF.', 'success');
 }
 
 function copiarTexto(elementId) {
