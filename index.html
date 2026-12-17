@@ -735,7 +735,7 @@ function abrirModal({ title, description, tipo = 'confirm', confirmLabel = 'Conf
       <div class="modal-box" role="dialog" aria-modal="true">
         <div class="modal-title">${title}</div>
         ${description ? `<div class="modal-desc">${description}</div>` : ''}
-        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="Senha / PIN" autocomplete="off">` : ''}
+        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="Senha" autocomplete="off">` : ''}
         <div class="modal-actions">
           <button class="btn-secondary" id="modalCancel">${cancelLabel}</button>
           <button class="${danger ? 'btn-danger' : 'btn-submit'}" id="modalConfirm" style="margin-top:0;">${confirmLabel}</button>
@@ -898,7 +898,7 @@ function perfilValido(p) {
   return p && typeof p === 'object' && /^[A-Za-z0-9_-]{1,64}$/.test(p.id || '') &&
     typeof p.nome === 'string' && p.nome.length > 0 && p.nome.length <= 100 &&
     [p.salt, p.iv, p.cifrado, p.publicKeyB64].every(v => typeof v === 'string' && b64.test(v)) &&
-    (p.iter === undefined || (Number.isInteger(p.iter) && p.iter >= 150000 && p.iter <= 2000000));
+    (Number.isInteger(p.iter) && p.iter >= 600000 && p.iter <= 2000000);
 }
 
 function montarDadosParaAssinar(pdfBytes, payloadStr) {
@@ -939,8 +939,8 @@ function simplificarUserAgent(ua) {
 }
 
 /* ---------- Criptografia de Perfil ---------- */
-const ITER_PADRAO = 600000, ITER_LEGADO = 150000;
-async function derivarChaveDoPin(pin, saltBuffer, iter = ITER_LEGADO) {
+const ITER_PADRAO = 600000;
+async function derivarChaveDoPin(pin, saltBuffer, iter = ITER_PADRAO) {
   const pinKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: saltBuffer, iterations: iter, hash: 'SHA-256' },
@@ -955,7 +955,7 @@ async function criptografarComPin(pin, privateKeyB64) {
   const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chaveDerivada, dados);
   return { salt: bufferParaBase64(salt.buffer), iv: bufferParaBase64(iv.buffer), cifrado: bufferParaBase64(cifrado), iter: ITER_PADRAO };
 }
-async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64, iter = ITER_LEGADO) {
+async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64, iter = ITER_PADRAO) {
   const salt = new Uint8Array(base64ParaBuffer(saltB64));
   const iv = new Uint8Array(base64ParaBuffer(ivB64));
   const chaveDerivada = await derivarChaveDoPin(pin, salt, iter);
@@ -1132,13 +1132,13 @@ async function entrarComPerfil(id) {
 
   const pin = await abrirModal({
     title: `Entrar como ${perfil.nome}`,
-    description: 'Digite a senha (ou o PIN, em perfis antigos) para desbloquear a chave privada deste perfil.',
+    description: 'Digite a senha para desbloquear a chave privada deste perfil.',
     tipo: 'pin', confirmLabel: 'Entrar'
   });
   if (pin === null) return;
 
   try {
-    const privateKeyB64 = await descriptografarComPin(pin, perfil.salt, perfil.iv, perfil.cifrado, perfil.iter || ITER_LEGADO);
+    const privateKeyB64 = await descriptografarComPin(pin, perfil.salt, perfil.iv, perfil.cifrado, perfil.iter || ITER_PADRAO);
     sessaoAtual = { id: perfil.id, nome: perfil.nome, publicKeyB64: perfil.publicKeyB64, privateKeyB64 };
 
     document.getElementById('signerNameInput').value = perfil.nome;
