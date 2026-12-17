@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://ipwho.is https://worldtimeapi.org; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Certus — Documentos certos. Decisões seguras.</title>
 
@@ -18,8 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="./vendor/jszip.min.js"></script>
 
 <style>
 :root{
@@ -669,8 +669,14 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
 <div class="toast-stack" id="toastStack"></div>
 
 <script>
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+window.pdfjsReady = import('./vendor/pdf.min.mjs').then(m => {
+  m.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+  window.pdfjsLib = m;
+  return m;
+}).catch(e => { console.error('Certus: falha ao carregar pdf.js', e); return null; });
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 const TAG_SELO = "%CHANCELA_CERTUS_V3:";
@@ -706,7 +712,8 @@ function toast(mensagem, tipo) {
   const stack = document.getElementById('toastStack');
   const el = document.createElement('div');
   el.className = `toast ${tipo}`;
-  el.innerHTML = `<svg viewBox="0 0 24 24">${TOAST_ICONS[tipo] || TOAST_ICONS.info}</svg><span>${mensagem}</span>`;
+  el.innerHTML = `<svg viewBox="0 0 24 24">${TOAST_ICONS[tipo] || TOAST_ICONS.info}</svg><span></span>`;
+  el.querySelector('span').textContent = mensagem;
   stack.appendChild(el);
   setTimeout(() => {
     el.classList.add('leaving');
@@ -725,7 +732,7 @@ async function obterDataHoraConfiavel() {
       const data = await res.json();
       return { dataHora: new Date(data.utc_datetime), fonte: 'Servidor NTP/UTC Confiável (WorldTimeAPI)' };
     }
-  } catch (e) {}
+  } catch (e) { console.warn('Certus:', e); }
   return { dataHora: new Date(), fonte: 'Relógio Local do Dispositivo' };
 }
 
@@ -827,7 +834,7 @@ async function migrarLocalStorageParaIDB() {
     for (const p of perfisLS) await idbPut('perfis', p);
     const contatosLS = JSON.parse(localStorage.getItem(STORAGE_CONTATOS)) || [];
     for (const c of contatosLS) await idbPut('contatos', c);
-  } catch(e){}
+  } catch (e) { console.warn('Certus:', e); }
 }
 
 async function carregarPerfis() {
@@ -885,6 +892,24 @@ function gerarId() {
   return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
 }
 
+async function derivarPublicaB64(privateKeyB64) {
+  const alg = { name: 'ECDSA', namedCurve: 'P-256' };
+  const k = await crypto.subtle.importKey('pkcs8', base64ParaBuffer(privateKeyB64), alg, true, ['sign']);
+  const j = await crypto.subtle.exportKey('jwk', k);
+  const pub = await crypto.subtle.importKey('jwk', { kty: j.kty, crv: j.crv, x: j.x, y: j.y, ext: true }, alg, true, ['verify']);
+  return bufferParaBase64(await crypto.subtle.exportKey('spki', pub));
+}
+async function keyIdDePublica(publicKeyB64) {
+  const h = await crypto.subtle.digest('SHA-256', base64ParaBuffer(publicKeyB64));
+  return bufferParaHex(h).substring(0, 16).toUpperCase();
+}
+function perfilValido(p) {
+  const b64 = /^[A-Za-z0-9+/=]{1,20000}$/;
+  return p && typeof p === 'object' && /^[A-Za-z0-9_-]{1,64}$/.test(p.id || '') &&
+    typeof p.nome === 'string' && p.nome.length > 0 && p.nome.length <= 100 &&
+    [p.salt, p.iv, p.cifrado, p.publicKeyB64].every(v => typeof v === 'string' && b64.test(v));
+}
+
 function montarDadosParaAssinar(pdfBytes, payloadStr) {
   const payloadBytes = new TextEncoder().encode(payloadStr);
   const separador = new Uint8Array([0]);
@@ -940,7 +965,7 @@ async function capturarContextoRede() {
         return { ip: data.ip, local, isp };
       }
     }
-  } catch (e) {}
+  } catch (e) { console.warn('Certus:', e); }
 
   return { ip: 'Não identificado (Offline)', local: 'Brasil', isp: 'Não identificado' };
 }
@@ -1017,12 +1042,14 @@ function executarImportacaoPerfil(e) {
       const parsed = JSON.parse(evt.target.result);
 
       if (parsed.perfis && Array.isArray(parsed.perfis)) {
+        if (!parsed.perfis.every(perfilValido)) throw new Error('Perfil inválido no backup.');
         for (const p of parsed.perfis) await idbPut('perfis', p);
         if (parsed.contatos) for (const c of parsed.contatos) await idbPut('contatos', c);
         if (parsed.historico) for (const h of parsed.historico) await idbPut('historico', h);
         toast('Backup completo importado com sucesso!', 'success');
       } else if (parsed.nome && parsed.salt && parsed.cifrado) {
         if (!parsed.id) parsed.id = gerarId();
+        if (!perfilValido(parsed)) throw new Error('Perfil inválido.');
         await idbPut('perfis', parsed);
         toast(`Perfil de ${parsed.nome} importado com sucesso!`, 'success');
       } else {
@@ -1115,12 +1142,13 @@ async function renderPerfis() {
     perfis.forEach(p => {
       const card = document.createElement('div');
       card.className = 'profile-card';
-      card.innerHTML = `
-        <div class="signer-avatar">${nomeParaIniciais(p.nome)}</div>
-        <div class="profile-name">${p.nome}</div>
-        <button class="btn-secondary" onclick="entrarComPerfil('${p.id}')">Entrar</button>
-        <button class="btn-secondary" onclick="exportarPerfil('${p.id}')" title="Baixar Backup (.json)">💾</button>
-        <button class="btn-link" onclick="removerPerfil('${p.id}')">Remover</button>`;
+      const av = document.createElement('div'); av.className = 'signer-avatar'; av.textContent = nomeParaIniciais(p.nome);
+      const nm = document.createElement('div'); nm.className = 'profile-name'; nm.textContent = p.nome;
+      const mk = (cls, txt, title, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; if (title) b.title = title; b.addEventListener('click', fn); return b; };
+      card.append(av, nm,
+        mk('btn-secondary', 'Entrar', null, () => entrarComPerfil(p.id)),
+        mk('btn-secondary', '💾', 'Baixar Backup (.json)', () => exportarPerfil(p.id)),
+        mk('btn-link', 'Remover', null, () => removerPerfil(p.id)));
       grid.appendChild(card);
     });
   }
@@ -1159,6 +1187,7 @@ async function entrarComPerfil(id) {
 
 function logout() {
   sessaoAtual = null;
+  ['privateKeyInput', 'generatedPrivateKey'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   atualizarBannerSessao();
   toast('Sessão encerrada.', 'info');
 }
@@ -1228,7 +1257,7 @@ async function renderContatosSelect() {
         select.appendChild(opt);
       });
     }
-  } catch (e) {}
+  } catch (e) { console.warn('Certus:', e); }
 
   const contatos = await carregarContatos();
   contatos.forEach(c => {
@@ -1334,10 +1363,12 @@ function atualizarInfoArquivo(files, infoId, nameId, sizeId) {
 }
 
 async function carregarEPreviewPDF(file) {
-  if (!file || !window.pdfjsLib) return;
+  if (!file) return;
+  await window.pdfjsReady;
+  if (!window.pdfjsLib) return;
   try {
     const arrayBuffer = await file.arrayBuffer();
-    previewPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    previewPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
     previewCurrentPage = 1;
     await renderizarPaginaPreview(previewCurrentPage);
     document.getElementById('pdfPreviewWrapper').style.display = 'block';
@@ -1426,7 +1457,7 @@ function atualizarOverlayCarimbo() {
     overlay.style.width = '205px'; overlay.style.height = '18px';
     overlay.style.background = '#f0f7ff'; overlay.style.border = '1px solid #2563eb';
     overlay.style.padding = '0 6px'; overlay.style.flexDirection = 'row';
-    overlay.innerHTML = `<div style="font-size:0.50rem; font-weight:700; color:#2563eb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%;">CHANCELADO: ${nomeExibicao} | ${dataStr} | ID: ${docIdStr}</div>`;
+    overlay.innerHTML = `<div style="font-size:0.50rem; font-weight:700; color:#2563eb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%;">CHANCELADO: ${esc(nomeExibicao)} | ${esc(dataStr)} | ID: ${esc(docIdStr)}</div>`;
   } else if (style === 'minimalista') {
     overlay.style.width = '155px'; overlay.style.height = '25px';
     overlay.style.background = '#ffffff'; overlay.style.border = '1px solid #94a3b8';
@@ -1559,12 +1590,7 @@ async function processarPDF() {
       const fuso = obterFusoUTC();
       const uaSimplificado = simplificarUserAgent(navigator.userAgent);
 
-      const pubKeyFingerprint = await (async () => {
-        try {
-          const fpBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(privateKeyB64));
-          return bufferParaHex(fpBuf).substring(0, 16).toUpperCase();
-        } catch(e) { return 'N/A'; }
-      })();
+      const pubKeyFingerprint = await keyIdDePublica(await derivarPublicaB64(privateKeyB64));
 
       const pdfDoc = await PDFDocument.load(pdfBytes);
       
@@ -1682,7 +1708,8 @@ async function processarPDF() {
         idioma: navigator.language || 'pt-BR',
         totalPaginas: pages.length,
         tamanhoBytes: pdfBytes.length,
-        keyFingerprint: pubKeyFingerprint
+        keyFingerprint: pubKeyFingerprint,
+        fpVersion: 2
       };
 
       const payloadJsonStr = JSON.stringify(payloadChancela);
@@ -1808,16 +1835,18 @@ async function validarPDF() {
     } else {
       const decoder = new TextDecoder();
       const textoSelo = decoder.decode(fileBytes.subarray(posSelo));
-      const match = textoSelo.match(/%CHANCELA_(?:ECDSA|CERTUS)_V3:([A-Za-z0-9+/=]+)\|([A-Za-z0-9+/=]+)/);
+      const match = textoSelo.match(/^\s*%CHANCELA_(?:ECDSA|CERTUS)_V3:([A-Za-z0-9+/=]+)\|([A-Za-z0-9+/=]+)\s*$/);
       if (!match) {
-        motivoIrregularidade = motivoIrregularidade || "O selo criptográfico encontrado no arquivo está corrompido ou foi adulterado.";
+        motivoIrregularidade = motivoIrregularidade || "O selo criptográfico está corrompido ou há conteúdo adicional após o selo: o documento foi alterado depois da chancela.";
       } else {
         assinaturaB64 = match[1];
         const payloadB64 = match[2];
         let payloadJsonStr = '';
+        let fpVersion = null;
         try {
           payloadJsonStr = decodeURIComponent(escape(atob(payloadB64)));
           const parsed = JSON.parse(payloadJsonStr);
+          fpVersion = parsed.fpVersion;
           payloadChancela = {
             docId: parsed.docId || 'N/A',
             nome: parsed.nome || 'Não identificado',
@@ -1842,7 +1871,14 @@ async function validarPDF() {
           const bytesOriginaisPDF = fileBytes.subarray(0, posSelo);
           const dadosParaVerificar = montarDadosParaAssinar(bytesOriginaisPDF, payloadJsonStr);
           valido = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, base64ParaBuffer(assinaturaB64), dadosParaVerificar);
-          if (!valido) {
+          if (valido && fpVersion === 2) {
+            const kid = await keyIdDePublica(publicKeyB64);
+            if (kid !== payloadChancela.keyFingerprint) {
+              valido = false;
+              motivoIrregularidade = "O Key ID gravado no selo não corresponde à chave pública informada.";
+            }
+          }
+          if (!valido && !motivoIrregularidade) {
             motivoIrregularidade = "Assinatura digital inválida: o conteúdo do PDF foi alterado após a chancela ou a chave pública informada pertence a outro signatário.";
           }
         }
@@ -1886,12 +1922,12 @@ async function validarPDF() {
           <svg class="icon-pop" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
           Documento autêntico e inalterado
         </div>
-        <div class="audit-body">Nada foi modificado desde a chancela realizada por <b>${payloadChancela.nome}</b> em <b>${payloadChancela.dataHora} (${payloadChancela.utcOffset})</b>.</div>
-        <div class="signer-banner"><div class="signer-avatar">${nomeParaIniciais(payloadChancela.nome || '')}</div><div>Assinado por <b>${payloadChancela.nome || ''}</b></div></div>
+        <div class="audit-body">Nada foi modificado desde a chancela realizada por <b>${esc(payloadChancela.nome)}</b> em <b>${esc(payloadChancela.dataHora)} (${esc(payloadChancela.utcOffset)})</b>.</div>
+        <div class="signer-banner"><div class="signer-avatar">${esc(nomeParaIniciais(payloadChancela.nome || ''))}</div><div>Assinado por <b>${esc(payloadChancela.nome || '')}</b></div></div>
         <div class="hash-panel">
           <span class="hash-label">Assinatura Verificada</span>
           <div class="hash-value-wrapper">
-            <span class="hash-value" id="hashValSuccess">${assinaturaB64}</span>
+            <span class="hash-value" id="hashValSuccess">${esc(assinaturaB64)}</span>
             <button class="btn-copy-icon" title="Copiar assinatura" onclick="copiarTexto('hashValSuccess')">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
@@ -1905,8 +1941,8 @@ async function validarPDF() {
       statusDiv.className = "audit-card danger";
       statusDiv.innerHTML = `
         <div class="audit-header"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Irregularidade detectada</div>
-        <div class="audit-body">${motivoIrregularidade}</div>
-        <div class="signer-banner"><div class="signer-avatar">${nomeParaIniciais(payloadChancela.nome || '?')}</div><div>Signatário declarado: <b>${payloadChancela.nome || 'Não identificado'}</b></div></div>
+        <div class="audit-body">${esc(motivoIrregularidade)}</div>
+        <div class="signer-banner"><div class="signer-avatar">${esc(nomeParaIniciais(payloadChancela.nome || '?'))}</div><div>Signatário declarado: <b>${esc(payloadChancela.nome || 'Não identificado')}</b></div></div>
         <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
           📄 Baixar Laudo Oficial de Irregularidade (PDF)
         </button>`;
@@ -1915,6 +1951,7 @@ async function validarPDF() {
       toast('Documento ou assinatura irregular.', 'error');
     }
   } catch (e) {
+    console.error('Certus:', e);
     toast('Erro inesperado ao processar arquivo.', 'error');
   } finally {
     statusDiv.style.display = 'block';
