@@ -1221,8 +1221,11 @@ async function renderContatosSelect() {
       const chavesOficiais = await res.json();
       chavesOficiais.forEach(c => {
         const opt = document.createElement('option');
-        opt.value = c.publicKeyB64;
-        opt.textContent = `🏛️ ${c.nome} (Oficial)`;
+        opt.value = c.publicKeyB64 || c.chavePublica || '';
+        const revogada = c.status === 'revogada';
+        opt.textContent = revogada
+          ? `🚫 ${c.nome} (Oficial — Revogada)`
+          : `🏛️ ${c.nome} (Oficial)`;
         select.appendChild(opt);
       });
     }
@@ -1877,11 +1880,21 @@ async function validarPDF() {
     if (valido) {
       let dir = [];
       try { const r = await fetch('./chaves.json'); if (r.ok) dir = await r.json(); } catch (e) { console.warn('Certus:', e); }
-      const ref = Array.isArray(dir) ? dir.find(c => c && c.publicKeyB64 === publicKeyB64) : null;
+      const ref = Array.isArray(dir) ? dir.find(c => c && (c.publicKeyB64 || c.chavePublica) === publicKeyB64) : null;
       const estilo = 'margin-top:12px; padding:10px 12px; border-radius:8px; font-size:0.78rem; line-height:1.5; background:rgba(255,255,255,0.7); border:1px solid var(--border-subtle);';
-      if (ref && ref.nome === payloadChancela.nome) avisoIdentidade = `<div style="${estilo}">✔ A chave pública consta no diretório oficial como <b>${esc(ref.nome)}</b>.</div>`;
-      else if (ref) avisoIdentidade = `<div style="${estilo}">⚠ No diretório oficial esta chave pertence a <b>${esc(ref.nome)}</b>, mas o selo declara <b>${esc(payloadChancela.nome)}</b>. Confirme a identidade por outro meio.</div>`;
-      else avisoIdentidade = `<div style="${estilo}">⚠ A chave pública informada <b>não consta no diretório oficial</b>. O nome do signatário foi declarado por quem chancelou e não é verificado por esta ferramenta.</div>`;
+      const estiloRevogada = 'margin-top:12px; padding:10px 12px; border-radius:8px; font-size:0.78rem; line-height:1.5; background:var(--state-danger-bg); border:1px solid var(--state-danger-border); color:var(--state-danger);';
+
+      if (ref && ref.status === 'revogada') {
+        const dataRev = ref.revogadaEm ? ` em <b>${esc(ref.revogadaEm)}</b>` : '';
+        const motivoRev = ref.motivoRevogacao ? ` (Motivo: ${esc(ref.motivoRevogacao)})` : '';
+        avisoIdentidade = `<div style="${estiloRevogada}">🚫 <b>Atenção:</b> a chave pública de <b>${esc(ref.nome)}</b> foi <b>revogada</b>${dataRev}${motivoRev}. Confirme a validade deste documento com o Jurídico ou a Auditoria.</div>`;
+      } else if (ref && ref.nome === payloadChancela.nome) {
+        avisoIdentidade = `<div style="${estilo}">✔ A chave pública consta no diretório oficial como <b>${esc(ref.nome)}</b> (ativa).</div>`;
+      } else if (ref) {
+        avisoIdentidade = `<div style="${estilo}">⚠ No diretório oficial esta chave pertence a <b>${esc(ref.nome)}</b>, mas o selo declara <b>${esc(payloadChancela.nome)}</b>. Confirme a identidade por outro meio.</div>`;
+      } else {
+        avisoIdentidade = `<div style="${estilo}">⚠ A chave pública informada <b>não consta no diretório oficial</b>. O nome do signatário foi declarado por quem chancelou e não é verificado por esta ferramenta.</div>`;
+      }
     }
     if (valido) {
       statusDiv.className = "audit-card success";
