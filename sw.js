@@ -1,4 +1,4 @@
-const CACHE_NAME = 'certus-v6';
+const CACHE_NAME = 'certus-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -6,33 +6,37 @@ const ASSETS = [
   './manifest.json',
   './favicon.png',
   './preview.png',
-  './logo.png'
+  './logo.png',
+  './vendor/jszip.min.js',
+  './vendor/pdf.min.mjs',
+  './vendor/pdf.worker.min.mjs'
 ];
 
-// Instala o novo cache e força a atualização imediata
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
 });
 
-// Ativa o novo Service Worker e DELETA os caches antigos
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
 });
 
-// Intercepta as requisições
+// Network-first: correções e mudanças no diretório de chaves chegam sem trocar o cache à mão.
+// Offline, usa a última cópia guardada.
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+    fetch(e.request).then((res) => {
+      if (res.ok) {
+        const copia = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(e.request, copia));
+      }
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
