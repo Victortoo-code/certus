@@ -1433,16 +1433,16 @@ function atualizarOverlayCarimbo() {
     overlay.style.padding = '3px 6px'; overlay.style.flexDirection = 'column';
     overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
     overlay.innerHTML = `
-      <div style="font-size:0.52rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Chancelado por ${nomeExibicao}</div>
-      <div style="font-size:0.46rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">${dataStr} — ID ${docIdStr}</div>`;
+      <div style="font-size:0.52rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Chancelado por ${esc(nomeExibicao)}</div>
+      <div style="font-size:0.46rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">${esc(dataStr)} — ID ${esc(docIdStr)}</div>`;
   } else if (style === 'expandido') {
     overlay.style.width = '210px'; overlay.style.height = '40px';
     overlay.style.background = '#f8fafc'; overlay.style.border = '1px solid #bfdbfe'; overlay.style.borderLeft = '3px solid #2563eb';
     overlay.style.padding = '4px 6px'; overlay.style.flexDirection = 'column';
     overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
     overlay.innerHTML = `
-      <div style="font-size:0.53rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.2;">Chancelado por: ${nomeExibicao}</div>
-      <div style="font-size:0.46rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Data/Hora: ${dataStr} (UTC) • Doc ID: ${docIdStr}</div>
+      <div style="font-size:0.53rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.2;">Chancelado por: ${esc(nomeExibicao)}</div>
+      <div style="font-size:0.46rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Data/Hora: ${esc(dataStr)} (${esc(obterFusoUTC())}) • Doc ID: ${esc(docIdStr)}</div>
       <div style="font-size:0.42rem; font-style:italic; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Segurança: ECDSA P-256 / SHA-256 • Key ID: FINGERPRINT</div>`;
   } else {
     overlay.style.width = '180px'; overlay.style.height = '32px';
@@ -1451,10 +1451,10 @@ function atualizarOverlayCarimbo() {
     overlay.style.justifyContent = 'flex-start'; overlay.style.alignItems = 'center'; overlay.style.gap = '5px';
     overlay.innerHTML = `
       <div style="width:2.5px; height:26px; background:#2563eb; border-radius:1px; flex-shrink:0;"></div>
-      <div style="width:20px; height:20px; background:#2563eb; color:#ffffff; font-size:0.52rem; font-weight:800; border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:-0.5px;">${iniciais}</div>
+      <div style="width:20px; height:20px; background:#2563eb; color:#ffffff; font-size:0.52rem; font-weight:800; border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:-0.5px;">${esc(iniciais)}</div>
       <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; flex:1;">
-        <div style="font-size:0.50rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Chancelado por: ${nomeExibicao}</div>
-        <div style="font-size:0.45rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Data: ${dataStr} • ID: ${docIdStr}</div>
+        <div style="font-size:0.50rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Chancelado por: ${esc(nomeExibicao)}</div>
+        <div style="font-size:0.45rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Data: ${esc(dataStr)} • ID: ${esc(docIdStr)}</div>
         <div style="font-size:0.40rem; font-style:italic; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Segurança Criptográfica ECDSA P-256</div>
       </div>`;
   }
@@ -2152,7 +2152,7 @@ async function gerarLaudoOficialPDF() {
 
   curY -= 4;
   const avisoTitulo = 'Aviso importante:';
-  const avisoTexto = 'Esta chancela é uma assinatura digital (ECDSA P-256), útil como evidência técnica de integridade e autoria, mas não é uma Certificação Digital ICP-Brasil nem possui validade jurídica automática.';
+  const avisoTexto = 'Esta chancela é uma assinatura digital (ECDSA P-256), útil como evidência técnica de integridade e autoria declarada, mas não é uma Certificação Digital ICP-Brasil nem possui validade jurídica automática.';
   const avisoPaddingX = 10;
   const avisoMaxW = contentWidth - (avisoPaddingX * 2);
   const avisoLineHeight = 11;
