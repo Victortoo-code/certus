@@ -500,12 +500,13 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
             </div>
           </div>
           <div class="field-group">
-            <div class="field-label">🌐 Chave Pública — compartilhe com a equipe <span class="field-hint">usada só para validar</span></div>
+            <div class="field-label">🌐 Chave Pública — envie ao responsável pelo diretório oficial <span class="field-hint">só ela; para seus documentos poderem ser validados</span></div>
             <textarea class="key-textarea" id="generatedPublicKey" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
             <div class="key-row">
               <button class="btn-secondary" onclick="copiarTextarea('generatedPublicKey')">Copiar</button>
-              <button class="btn-secondary" onclick="usarNaAba('generatedPublicKey','publicKeyInput','validar')">Usar para validar</button>
+              <button class="btn-secondary" onclick="gerarPedidoCadastro()">Gerar pedido de cadastro</button>
             </div>
+            <textarea class="key-textarea" id="pedidoCadastroOutput" readonly style="display:none; margin-top:8px;"></textarea>
           </div>
           <div class="field-group">
             <div class="field-label">ID desta chave</div>
@@ -623,21 +624,7 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
       <!-- VALIDAR -->
       <section id="validar" class="tab-panel">
         <div class="field-group">
-          <div class="field-label">Contato salvo ou oficial</div>
-          <select class="text-input" id="contatoSelect" onchange="selecionarContato()">
-            <option value="">-- selecionar chave salva --</option>
-          </select>
-        </div>
-
-        <div class="field-group">
-          <div class="field-label">Chave Pública <span class="field-hint">obtida com quem chancelou</span></div>
-          <textarea class="key-textarea" id="publicKeyInput" placeholder="Selecione um contato acima, ou cole aqui a chave pública"></textarea>
-        </div>
-
-        <div class="field-group" style="border-top:1px dashed var(--border-subtle); padding-top:14px;">
-          <div class="field-label">Salvar esta chave como contato</div>
-          <input type="text" class="text-input" id="contatoNome" placeholder="Nome do colega" style="margin-bottom:8px;">
-          <button class="btn-secondary full" onclick="salvarContatoAtual()">Salvar chave pública acima</button>
+          <div class="field-hint" style="padding:10px 12px; border-radius:8px; background:rgba(37,99,235,0.06); border:1px solid var(--border-subtle); line-height:1.5;">🏛️ O signatário é identificado <b>automaticamente</b> pelo diretório oficial de chaves. Não é preciso informar nenhuma chave.</div>
         </div>
 
         <input type="file" id="pdfValidateInput" accept="application/pdf" style="display:none">
@@ -645,7 +632,7 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
           <div class="drop-icon-wrapper"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
           <div>
             <div class="drop-title">Arraste o PDF a ser auditado ou clique para buscar</div>
-            <div class="drop-subtitle">Validação instantânea de autoria e integridade</div>
+            <div class="drop-subtitle">Validação instantânea de integridade e identificação do signatário</div>
           </div>
         </div>
 
@@ -733,9 +720,9 @@ function abrirModal({ title, description, tipo = 'confirm', confirmLabel = 'Conf
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
       <div class="modal-box" role="dialog" aria-modal="true">
-        <div class="modal-title">${title}</div>
-        ${description ? `<div class="modal-desc">${description}</div>` : ''}
-        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="Senha / PIN" autocomplete="off">` : ''}
+        <div class="modal-title">${esc(title)}</div>
+        ${description ? `<div class="modal-desc">${esc(description)}</div>` : ''}
+        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="Senha" autocomplete="off">` : ''}
         <div class="modal-actions">
           <button class="btn-secondary" id="modalCancel">${cancelLabel}</button>
           <button class="${danger ? 'btn-danger' : 'btn-submit'}" id="modalConfirm" style="margin-top:0;">${confirmLabel}</button>
@@ -843,10 +830,19 @@ async function carregarContatos() {
   return contatosCache;
 }
 
-async function registrarHistorico(item) {
-  item.id = item.id || gerarId();
-  item.timestamp = Date.now();
-  await idbPut('historico', item);
+async function registrarAcesso(evento, nome) {
+  try {
+    const agora = new Date();
+    await idbPut('historico', { id: gerarId(), tipo: 'acesso', evento, nome: String(nome || ''), dataHora: `${agora.toLocaleString('pt-BR')} (${obterFusoUTC()})`, timestamp: agora.getTime() });
+    const acessos = (await idbGetAll('historico')).filter(h => h && h.tipo === 'acesso').sort((a, b) => a.timestamp - b.timestamp);
+    for (const antigo of acessos.slice(0, Math.max(0, acessos.length - 500))) await idbDelete('historico', antigo.id);
+  } catch (e) { console.warn('Certus:', e); }
+}
+
+async function limparHistoricoDeDocumentos() {
+  try {
+    for (const h of await idbGetAll('historico')) if (!h || h.tipo !== 'acesso') await idbDelete('historico', h.id);
+  } catch (e) { console.warn('Certus:', e); }
 }
 
 /* ---------- Utilidades ---------- */
@@ -898,7 +894,7 @@ function perfilValido(p) {
   return p && typeof p === 'object' && /^[A-Za-z0-9_-]{1,64}$/.test(p.id || '') &&
     typeof p.nome === 'string' && p.nome.length > 0 && p.nome.length <= 100 &&
     [p.salt, p.iv, p.cifrado, p.publicKeyB64].every(v => typeof v === 'string' && b64.test(v)) &&
-    (p.iter === undefined || (Number.isInteger(p.iter) && p.iter >= 150000 && p.iter <= 2000000));
+    (Number.isInteger(p.iter) && p.iter >= 600000 && p.iter <= 2000000);
 }
 
 function montarDadosParaAssinar(pdfBytes, payloadStr) {
@@ -939,8 +935,8 @@ function simplificarUserAgent(ua) {
 }
 
 /* ---------- Criptografia de Perfil ---------- */
-const ITER_PADRAO = 600000, ITER_LEGADO = 150000;
-async function derivarChaveDoPin(pin, saltBuffer, iter = ITER_LEGADO) {
+const ITER_PADRAO = 600000;
+async function derivarChaveDoPin(pin, saltBuffer, iter = ITER_PADRAO) {
   const pinKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: saltBuffer, iterations: iter, hash: 'SHA-256' },
@@ -955,7 +951,7 @@ async function criptografarComPin(pin, privateKeyB64) {
   const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chaveDerivada, dados);
   return { salt: bufferParaBase64(salt.buffer), iv: bufferParaBase64(iv.buffer), cifrado: bufferParaBase64(cifrado), iter: ITER_PADRAO };
 }
-async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64, iter = ITER_LEGADO) {
+async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64, iter = ITER_PADRAO) {
   const salt = new Uint8Array(base64ParaBuffer(saltB64));
   const iv = new Uint8Array(base64ParaBuffer(ivB64));
   const chaveDerivada = await derivarChaveDoPin(pin, salt, iter);
@@ -1014,7 +1010,7 @@ function executarImportacaoPerfil(e) {
         if (!parsed.perfis.every(perfilValido)) throw new Error('Perfil inválido no backup.');
         for (const p of parsed.perfis) await idbPut('perfis', p);
         if (parsed.contatos) for (const c of parsed.contatos) await idbPut('contatos', c);
-        if (parsed.historico) for (const h of parsed.historico) await idbPut('historico', h);
+        if (Array.isArray(parsed.historico)) for (const h of parsed.historico) if (h && h.tipo === 'acesso' && typeof h.id === 'string') await idbPut('historico', h);
         toast('Backup completo importado com sucesso!', 'success');
       } else if (parsed.nome && parsed.salt && parsed.cifrado) {
         if (!parsed.id) parsed.id = gerarId();
@@ -1122,7 +1118,6 @@ async function renderPerfis() {
     });
   }
   atualizarBannerSessao();
-  renderContatosSelect();
 }
 
 async function entrarComPerfil(id) {
@@ -1132,29 +1127,52 @@ async function entrarComPerfil(id) {
 
   const pin = await abrirModal({
     title: `Entrar como ${perfil.nome}`,
-    description: 'Digite a senha (ou o PIN, em perfis antigos) para desbloquear a chave privada deste perfil.',
+    description: 'Digite a senha para desbloquear a chave privada deste perfil.',
     tipo: 'pin', confirmLabel: 'Entrar'
   });
   if (pin === null) return;
 
   try {
-    const privateKeyB64 = await descriptografarComPin(pin, perfil.salt, perfil.iv, perfil.cifrado, perfil.iter || ITER_LEGADO);
+    const privateKeyB64 = await descriptografarComPin(pin, perfil.salt, perfil.iv, perfil.cifrado, perfil.iter || ITER_PADRAO);
     sessaoAtual = { id: perfil.id, nome: perfil.nome, publicKeyB64: perfil.publicKeyB64, privateKeyB64 };
 
     document.getElementById('signerNameInput').value = perfil.nome;
     document.getElementById('privateKeyInput').value = privateKeyB64;
 
+    registrarAcesso('entrada', perfil.nome);
     atualizarBannerSessao();
     toast(`Sessão iniciada como ${perfil.nome}.`, 'success');
+    await aplicarIdentidadeDoDiretorio(perfil.publicKeyB64);
     const btn = document.querySelector('.side-nav-item[data-tab="chancelar"]');
     switchTab('chancelar', btn);
     atualizarOverlayCarimbo();
   } catch (e) {
+    registrarAcesso('tentativa_falha', perfil.nome);
     toast('Senha incorreta.', 'error');
   }
 }
 
+async function aplicarIdentidadeDoDiretorio(publicKeyB64) {
+  const campo = document.getElementById('signerNameInput');
+  campo.readOnly = false; campo.title = '';
+  try {
+    const dir = await carregarDiretorioChaves();
+    const ref = dir ? await buscarChaveNoDiretorio(dir, await keyIdDePublica(publicKeyB64)) : null;
+    if (ref && ref.status !== 'revogada') {
+      campo.value = String(ref.nome); campo.readOnly = true; campo.title = 'Nome definido pelo diretório oficial de chaves';
+      atualizarOverlayCarimbo();
+    } else if (ref) {
+      toast('Atenção: esta chave foi revogada no diretório oficial e não poderá chancelar.', 'warning');
+    } else {
+      toast('Sua chave não consta no diretório oficial: documentos chancelados com ela não serão validados.', 'warning');
+    }
+  } catch (e) { console.warn('Certus:', e); }
+}
+
 function logout() {
+  if (sessaoAtual) registrarAcesso('saida', sessaoAtual.nome);
+  const campoNome = document.getElementById('signerNameInput');
+  if (campoNome) { campoNome.readOnly = false; campoNome.title = ''; }
   sessaoAtual = null;
   ['privateKeyInput', 'generatedPrivateKey'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   atualizarBannerSessao();
@@ -1194,64 +1212,6 @@ function atualizarBannerSessao() {
     sideEmpty.style.display = 'block';
     sideActive.style.display = 'none';
   }
-}
-
-/* ---------- Contatos & Diretório Público ---------- */
-async function salvarContatoAtual() {
-  const nome = document.getElementById('contatoNome').value.trim();
-  const publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
-  if (!nome) { toast('Informe o nome do colega.', 'warning'); document.getElementById('contatoNome').focus(); return; }
-  if (!publicKeyB64) { toast('Cole a chave pública antes de salvar.', 'warning'); return; }
-
-  const contato = { id: gerarId(), nome, publicKeyB64 };
-  await idbPut('contatos', contato);
-  document.getElementById('contatoNome').value = '';
-  toast('Contato salvo.', 'success');
-  renderContatosSelect();
-}
-
-async function renderContatosSelect() {
-  const select = document.getElementById('contatoSelect');
-  const valorAtual = select.value;
-  select.innerHTML = '<option value="">-- selecionar chave salva --</option>';
-
-  try {
-    const res = await fetch('./chaves.json');
-    if (res.ok) {
-      const chavesOficiais = await res.json();
-      chavesOficiais.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.publicKeyB64 || c.chavePublica || '';
-        const revogada = c.status === 'revogada';
-        opt.textContent = revogada
-          ? `🚫 ${c.nome} (Oficial — Revogada)`
-          : `🏛️ ${c.nome} (Oficial)`;
-        select.appendChild(opt);
-      });
-    }
-  } catch (e) { console.warn('Certus:', e); }
-
-  const contatos = await carregarContatos();
-  contatos.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.publicKeyB64;
-    opt.textContent = c.nome;
-    select.appendChild(opt);
-  });
-
-  const perfis = await carregarPerfis();
-  perfis.forEach(p => {
-    const opt = document.createElement('option');
-    opt.value = p.publicKeyB64;
-    opt.textContent = p.nome + ' (meu perfil)';
-    select.appendChild(opt);
-  });
-  select.value = valorAtual;
-}
-
-function selecionarContato() {
-  const select = document.getElementById('contatoSelect');
-  if (select.value) document.getElementById('publicKeyInput').value = select.value;
 }
 
 /* ---------- Navegação ---------- */
@@ -1436,16 +1396,16 @@ function atualizarOverlayCarimbo() {
     overlay.style.padding = '3px 6px'; overlay.style.flexDirection = 'column';
     overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
     overlay.innerHTML = `
-      <div style="font-size:0.52rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Chancelado por ${nomeExibicao}</div>
-      <div style="font-size:0.46rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">${dataStr} — ID ${docIdStr}</div>`;
+      <div style="font-size:0.52rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Chancelado por ${esc(nomeExibicao)}</div>
+      <div style="font-size:0.46rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">${esc(dataStr)} — ID ${esc(docIdStr)}</div>`;
   } else if (style === 'expandido') {
     overlay.style.width = '210px'; overlay.style.height = '40px';
     overlay.style.background = '#f8fafc'; overlay.style.border = '1px solid #bfdbfe'; overlay.style.borderLeft = '3px solid #2563eb';
     overlay.style.padding = '4px 6px'; overlay.style.flexDirection = 'column';
     overlay.style.justifyContent = 'center'; overlay.style.alignItems = 'flex-start';
     overlay.innerHTML = `
-      <div style="font-size:0.53rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.2;">Chancelado por: ${nomeExibicao}</div>
-      <div style="font-size:0.46rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Data/Hora: ${dataStr} (UTC) • Doc ID: ${docIdStr}</div>
+      <div style="font-size:0.53rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.2;">Chancelado por: ${esc(nomeExibicao)}</div>
+      <div style="font-size:0.46rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Data/Hora: ${esc(dataStr)} (${esc(obterFusoUTC())}) • Doc ID: ${esc(docIdStr)}</div>
       <div style="font-size:0.42rem; font-style:italic; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; line-height:1.1;">Segurança: ECDSA P-256 / SHA-256 • Key ID: FINGERPRINT</div>`;
   } else {
     overlay.style.width = '180px'; overlay.style.height = '32px';
@@ -1454,10 +1414,10 @@ function atualizarOverlayCarimbo() {
     overlay.style.justifyContent = 'flex-start'; overlay.style.alignItems = 'center'; overlay.style.gap = '5px';
     overlay.innerHTML = `
       <div style="width:2.5px; height:26px; background:#2563eb; border-radius:1px; flex-shrink:0;"></div>
-      <div style="width:20px; height:20px; background:#2563eb; color:#ffffff; font-size:0.52rem; font-weight:800; border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:-0.5px;">${iniciais}</div>
+      <div style="width:20px; height:20px; background:#2563eb; color:#ffffff; font-size:0.52rem; font-weight:800; border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:-0.5px;">${esc(iniciais)}</div>
       <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; flex:1;">
-        <div style="font-size:0.50rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Chancelado por: ${nomeExibicao}</div>
-        <div style="font-size:0.45rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Data: ${dataStr} • ID: ${docIdStr}</div>
+        <div style="font-size:0.50rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Chancelado por: ${esc(nomeExibicao)}</div>
+        <div style="font-size:0.45rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Data: ${esc(dataStr)} • ID: ${esc(docIdStr)}</div>
         <div style="font-size:0.40rem; font-style:italic; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">Segurança Criptográfica ECDSA P-256</div>
       </div>`;
   }
@@ -1516,7 +1476,7 @@ async function processarPDF() {
 
   const fileInput = document.getElementById('pdfInput');
   const privateKeyB64 = document.getElementById('privateKeyInput').value.trim();
-  const nomeResponsavel = document.getElementById('signerNameInput').value.trim();
+  let nomeResponsavel = document.getElementById('signerNameInput').value.trim();
   const posSeloOption = document.getElementById('stampPositionInput').value;
   const paginasSeloOption = document.getElementById('stampPagesInput').value;
   const estiloSeloOption = document.getElementById('stampStyleInput').value;
@@ -1526,6 +1486,25 @@ async function processarPDF() {
   if (!nomeResponsavel) { toast('Informe o nome do responsável pela chancela.', 'warning'); document.getElementById('signerNameInput').focus(); return; }
   if (!privateKeyB64) { toast('Informe a chave privada.', 'warning'); return; }
   if (!files || files.length === 0) { toast('Selecione pelo menos um arquivo PDF.', 'warning'); return; }
+
+  try {
+    const kidAtual = await keyIdDePublica(await derivarPublicaB64(privateKeyB64));
+    const dirChaves = await carregarDiretorioChaves();
+    const refDir = dirChaves ? await buscarChaveNoDiretorio(dirChaves, kidAtual) : null;
+    if (refDir && refDir.status === 'revogada') { toast('Esta chave foi revogada no diretório oficial e não pode ser usada para chancelar.', 'error'); return; }
+    if (refDir) {
+      nomeResponsavel = String(refDir.nome);
+      document.getElementById('signerNameInput').value = nomeResponsavel;
+      atualizarOverlayCarimbo();
+    } else {
+      const ok = await abrirModal({
+        title: dirChaves ? 'Chave fora do diretório oficial' : 'Diretório de chaves indisponível',
+        description: (dirChaves ? 'Esta chave não consta no diretório oficial.' : 'Não foi possível consultar o diretório oficial de chaves.') + ' O documento chancelado só poderá ser validado pelo Certus depois que a chave estiver cadastrada. Chancelar mesmo assim?',
+        confirmLabel: 'Chancelar mesmo assim'
+      });
+      if (!ok) return;
+    }
+  } catch (e) { toast('A chave privada informada não parece válida.', 'error'); return; }
 
   const iniciais = nomeParaIniciais(nomeResponsavel);
   btn.disabled = true;
@@ -1695,15 +1674,6 @@ async function processarPDF() {
       pdfFinalBytes.set(pdfGeradoBytes, 0);
       pdfFinalBytes.set(seloBytes, pdfGeradoBytes.length);
 
-      const finalHashBuf = await crypto.subtle.digest('SHA-256', pdfFinalBytes);
-      await registrarHistorico({
-        docId: docId,
-        hash: bufferParaHex(finalHashBuf).toUpperCase(),
-        tipo: 'chancela',
-        nomeArquivo: file.name,
-        payload: payloadChancela,
-        assinaturaB64
-      });
 
       if (isBatch) {
         zip.file(file.name.replace(/\.pdf$/i, '_chancelado.pdf'), pdfFinalBytes);
@@ -1748,15 +1718,36 @@ async function processarPDF() {
 }
 
 /* ---------- Validar ---------- */
+/* ---------- Diretório oficial de chaves (única fonte de confiança na validação) ---------- */
+async function carregarDiretorioChaves() {
+  try {
+    const res = await fetch('./chaves.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const dir = await res.json();
+    return Array.isArray(dir) ? dir : null;
+  } catch (e) { console.warn('Certus:', e); return null; }
+}
+async function buscarChaveNoDiretorio(dir, keyId) {
+  if (typeof keyId !== 'string' || !keyId || keyId === 'N/A') return null;
+  const alvo = keyId.toUpperCase();
+  for (const c of dir) {
+    const pub = c && typeof c === 'object' ? (c.publicKeyB64 || c.chavePublica) : null;
+    if (typeof pub !== 'string') continue;
+    try {
+      if ((await keyIdDePublica(pub)) === alvo) return { ...c, publicKeyB64: pub };
+    } catch (e) { /* placeholder ou chave inválida */ }
+  }
+  return null;
+}
+
 async function validarPDF() {
   const btn = document.getElementById('btnValidate');
   if (btn.disabled) return;
 
   const fileInput = document.getElementById('pdfValidateInput');
   const statusDiv = document.getElementById('resultVal');
-  const publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
+  let publicKeyB64 = '';
 
-  if (!publicKeyB64) { toast('Selecione um contato salvo ou cole a chave pública.', 'warning'); return; }
   if (!fileInput.files[0]) { toast('Selecione um arquivo PDF para auditar.', 'warning'); return; }
 
   btn.disabled = true;
@@ -1790,11 +1781,7 @@ async function validarPDF() {
     let assinaturaB64 = 'N/A';
 
     let publicKey = null;
-    try {
-      publicKey = await importarChavePublica(publicKeyB64);
-    } catch (errKey) {
-      motivoIrregularidade = "Chave pública informada possui formato inválido ou corrompido.";
-    }
+    let signatarioDiretorio = null;
 
     const posSelo = encontrarPosicaoSelo(fileBytes);
     if (posSelo === -1) {
@@ -1831,6 +1818,23 @@ async function validarPDF() {
           payloadJsonStr = payloadChancela.nome;
         }
 
+        if (fpVersion !== 2 || typeof payloadChancela.keyFingerprint !== 'string' || payloadChancela.keyFingerprint === 'N/A') {
+          motivoIrregularidade = "O selo está ilegível ou foi gerado por uma versão anterior do Certus e não traz um Key ID verificável: não é possível identificar o signatário.";
+        } else {
+          const dir = await carregarDiretorioChaves();
+          if (!dir) {
+            motivoIrregularidade = "Não foi possível carregar o diretório oficial de chaves (chaves.json). A validação depende dele.";
+          } else {
+            signatarioDiretorio = await buscarChaveNoDiretorio(dir, payloadChancela.keyFingerprint);
+            if (!signatarioDiretorio) {
+              motivoIrregularidade = "O Key ID do selo não consta no diretório oficial de chaves: signatário não reconhecido.";
+            } else {
+              publicKeyB64 = signatarioDiretorio.publicKeyB64;
+              try { publicKey = await importarChavePublica(publicKeyB64); }
+              catch (errKey) { motivoIrregularidade = "A chave do diretório correspondente a este selo é inválida."; }
+            }
+          }
+        }
         if (publicKey) {
           const bytesOriginaisPDF = fileBytes.subarray(0, posSelo);
           const dadosParaVerificar = montarDadosParaAssinar(bytesOriginaisPDF, payloadJsonStr);
@@ -1843,11 +1847,14 @@ async function validarPDF() {
             }
           }
           if (!valido && !motivoIrregularidade) {
-            motivoIrregularidade = "Assinatura digital inválida: o conteúdo do PDF foi alterado após a chancela ou a chave pública informada pertence a outro signatário.";
+            motivoIrregularidade = "Assinatura digital inválida: o conteúdo do PDF foi alterado após a chancela ou o selo não foi gerado pela chave identificada no diretório.";
           }
         }
       }
     }
+
+    let nomeDeclaradoNoSelo = null;
+    if (valido && signatarioDiretorio) { nomeDeclaradoNoSelo = payloadChancela.nome; payloadChancela.nome = signatarioDiretorio.nome; }
 
     ultimoLaudoData = {
       valido,
@@ -1867,33 +1874,27 @@ async function validarPDF() {
       }
     };
 
-    await registrarHistorico({
-      docId: payloadChancela.docId,
-      hash: fileHashHex,
-      tipo: 'validacao',
-      nomeArquivo: file.name,
-      valido: valido,
-      payload: payloadChancela
-    });
+    ultimoLaudoData.identidade = (valido && signatarioDiretorio) ? {
+      nomeDiretorio: String(signatarioDiretorio.nome),
+      nomeDeclarado: String(nomeDeclaradoNoSelo == null ? '' : nomeDeclaradoNoSelo),
+      divergente: nomeDeclaradoNoSelo !== null && nomeDeclaradoNoSelo !== signatarioDiretorio.nome,
+      revogada: signatarioDiretorio.status === 'revogada'
+    } : null;
 
     let avisoIdentidade = '';
-    if (valido) {
-      let dir = [];
-      try { const r = await fetch('./chaves.json'); if (r.ok) dir = await r.json(); } catch (e) { console.warn('Certus:', e); }
-      const ref = Array.isArray(dir) ? dir.find(c => c && (c.publicKeyB64 || c.chavePublica) === publicKeyB64) : null;
+    if (valido && signatarioDiretorio) {
+      const ref = signatarioDiretorio;
       const estilo = 'margin-top:12px; padding:10px 12px; border-radius:8px; font-size:0.78rem; line-height:1.5; background:rgba(255,255,255,0.7); border:1px solid var(--border-subtle);';
       const estiloRevogada = 'margin-top:12px; padding:10px 12px; border-radius:8px; font-size:0.78rem; line-height:1.5; background:var(--state-danger-bg); border:1px solid var(--state-danger-border); color:var(--state-danger);';
-
-      if (ref && ref.status === 'revogada') {
+      if (ref.status === 'revogada') {
         const dataRev = ref.revogadaEm ? ` em <b>${esc(ref.revogadaEm)}</b>` : '';
         const motivoRev = ref.motivoRevogacao ? ` (Motivo: ${esc(ref.motivoRevogacao)})` : '';
-        avisoIdentidade = `<div style="${estiloRevogada}">🚫 <b>Atenção:</b> a chave pública de <b>${esc(ref.nome)}</b> foi <b>revogada</b>${dataRev}${motivoRev}. Confirme a validade deste documento com o Jurídico ou a Auditoria.</div>`;
-      } else if (ref && ref.nome === payloadChancela.nome) {
-        avisoIdentidade = `<div style="${estilo}">✔ A chave pública consta no diretório oficial como <b>${esc(ref.nome)}</b> (ativa).</div>`;
-      } else if (ref) {
-        avisoIdentidade = `<div style="${estilo}">⚠ No diretório oficial esta chave pertence a <b>${esc(ref.nome)}</b>, mas o selo declara <b>${esc(payloadChancela.nome)}</b>. Confirme a identidade por outro meio.</div>`;
+        avisoIdentidade = `<div style="${estiloRevogada}">🚫 <b>Atenção:</b> a chave de <b>${esc(ref.nome)}</b> foi <b>revogada</b>${dataRev}${motivoRev}. A integridade do arquivo foi verificada, mas confirme se a chancela é anterior à revogação: a hora do selo é informada pelo dispositivo e não é certificada.</div>`;
       } else {
-        avisoIdentidade = `<div style="${estilo}">⚠ A chave pública informada <b>não consta no diretório oficial</b>. O nome do signatário foi declarado por quem chancelou e não é verificado por esta ferramenta.</div>`;
+        avisoIdentidade = `<div style="${estilo}">✔ Signatário identificado pelo diretório oficial: <b>${esc(ref.nome)}</b>.</div>`;
+      }
+      if (nomeDeclaradoNoSelo && nomeDeclaradoNoSelo !== ref.nome) {
+        avisoIdentidade += `<div style="${estilo}">⚠ O nome digitado no selo (<b>${esc(nomeDeclaradoNoSelo)}</b>) difere do nome do diretório. Prevalece o nome do diretório.</div>`;
       }
     }
     if (valido) {
@@ -2136,7 +2137,11 @@ async function gerarLaudoOficialPDF() {
 
   desenharCardSecao('Origem da Chancela (Momento da Assinatura)', [
     ['Doc ID:', d.chancela.docId || 'N/A', true],
-    ['Responsável / Signatário:', d.chancela.nome, false],
+    ...(d.identidade ? [
+      ['Signatário (diretório oficial):', d.identidade.nomeDiretorio + (d.identidade.revogada ? ' - CHAVE REVOGADA' : ''), false],
+      ['Nome digitado no selo:', d.identidade.nomeDeclarado || 'N/A', false],
+      ...(d.identidade.divergente ? [['Divergência de nome:', 'O nome digitado no selo difere do nome do diretório oficial. Prevalece o do diretório.', false]] : [])
+    ] : [['Responsável / Signatário (declarado, não verificado):', String(d.chancela.nome), false]]),
     ['Data/Hora da Chancela:', `${d.chancela.dataHora} (${d.chancela.utcOffset})`, false],
     ['Fonte do Carimbo de Tempo:', d.chancela.fonteTempo || 'Não registrada', false],
     ['Dispositivo / Navegador:', d.chancela.dispositivo, false],
@@ -2165,7 +2170,7 @@ async function gerarLaudoOficialPDF() {
 
   curY -= 4;
   const avisoTitulo = 'Aviso importante:';
-  const avisoTexto = 'Esta chancela é uma assinatura digital (ECDSA P-256), útil como evidência técnica de integridade e autoria, mas não é uma Certificação Digital ICP-Brasil nem possui validade jurídica automática.';
+  const avisoTexto = 'Esta chancela é uma assinatura digital (ECDSA P-256), útil como evidência técnica de integridade e autoria declarada, mas não é uma Certificação Digital ICP-Brasil nem possui validade jurídica automática.';
   const avisoPaddingX = 10;
   const avisoMaxW = contentWidth - (avisoPaddingX * 2);
   const avisoLineHeight = 11;
@@ -2213,6 +2218,22 @@ async function gerarLaudoOficialPDF() {
 function copiarTexto(elementId) {
   navigator.clipboard.writeText(document.getElementById(elementId).innerText).then(() => toast('Copiado para a área de transferência.', 'success'));
 }
+async function gerarPedidoCadastro() {
+  const pub = document.getElementById('generatedPublicKey').value.trim();
+  const nomeCampo = document.getElementById('saveProfileName');
+  const nome = nomeCampo.value.trim();
+  if (!pub) { toast('Gere ou cole a chave pública primeiro.', 'warning'); return; }
+  if (!nome) { toast('Informe seu nome no campo "Salvar neste dispositivo" para montar o pedido.', 'warning'); nomeCampo.focus(); return; }
+  let keyId;
+  try { keyId = await keyIdDePublica(pub); } catch (e) { toast('A chave pública informada não parece válida.', 'error'); return; }
+  const h = new Date();
+  const adicionadaEm = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+  const out = document.getElementById('pedidoCadastroOutput');
+  out.value = JSON.stringify({ nome, publicKeyB64: pub, keyId, status: 'ativa', adicionadaEm }, null, 2);
+  out.style.display = 'block';
+  copiarTextarea('pedidoCadastroOutput');
+}
+
 function copiarTextarea(elementId) {
   navigator.clipboard.writeText(document.getElementById(elementId).value).then(() => toast('Copiado para a área de transferência.', 'success'));
 }
@@ -2239,6 +2260,7 @@ if ('serviceWorker' in navigator) {
 
 window.addEventListener('load', async () => {
   await migrarLocalStorageParaIDB();
+  await limparHistoricoDeDocumentos();
   await renderPerfis();
   setTimeout(() => atualizarIndicadorNav(document.querySelector('.side-nav-item.active')), 80);
 });
