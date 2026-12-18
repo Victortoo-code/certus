@@ -1743,7 +1743,48 @@ async function processarPDF() {
     btn.innerText = 'Gerar PDF(s) Chancelado(s)';
   }
 }
+  
+/* ---------- Auto-identificação da chave pelo Key ID ---------- */
+async function buscarChavePorFingerprint(targetKeyId) {
+  if (!targetKeyId || targetKeyId === 'N/A') return null;
 
+  const candidatos = [];
+
+  // 1. Diretório oficial (chaves.json)
+  try {
+    const res = await fetch('./chaves.json');
+    if (res.ok) {
+      const oficiais = await res.json();
+      if (Array.isArray(oficiais)) {
+        oficiais.forEach(c => {
+          const pub = c.publicKeyB64 || c.chavePublica;
+          if (pub) candidatos.push({ nome: c.nome, publicKeyB64: pub, origem: 'oficial' });
+        });
+      }
+    }
+  } catch (e) { console.warn('Certus:', e); }
+
+  // 2. Contatos salvos no navegador
+  const contatos = await carregarContatos();
+  contatos.forEach(c => {
+    if (c.publicKeyB64) candidatos.push({ nome: c.nome, publicKeyB64: c.publicKeyB64, origem: 'contato' });
+  });
+
+  // 3. Perfis locais
+  const perfis = await carregarPerfis();
+  perfis.forEach(p => {
+    if (p.publicKeyB64) candidatos.push({ nome: p.nome, publicKeyB64: p.publicKeyB64, origem: 'perfil' });
+  });
+
+  for (const cand of candidatos) {
+    try {
+      const kid = await keyIdDePublica(cand.publicKeyB64);
+      if (kid === targetKeyId.toUpperCase()) return cand;
+    } catch (e) { /* ignora chave inválida/placeholder */ }
+  }
+  return null;
+}
+  
 /* ---------- Validar ---------- */
 async function validarPDF() {
   const btn = document.getElementById('btnValidate');
@@ -1751,9 +1792,9 @@ async function validarPDF() {
 
   const fileInput = document.getElementById('pdfValidateInput');
   const statusDiv = document.getElementById('resultVal');
-  const publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
+  let publicKeyB64 = document.getElementById('publicKeyInput').value.trim();
+  let chaveAutoIdentificada = null;
 
-  if (!publicKeyB64) { toast('Selecione um contato salvo ou cole a chave pública.', 'warning'); return; }
   if (!fileInput.files[0]) { toast('Selecione um arquivo PDF para auditar.', 'warning'); return; }
 
   btn.disabled = true;
@@ -1827,7 +1868,24 @@ async function validarPDF() {
           payloadChancela.nome = 'Não identificado';
           payloadJsonStr = payloadChancela.nome;
         }
-
+        
+if (!publicKey && payloadChancela.keyFingerprint && payloadChancela.keyFingerprint !== 'N/A') {
+          chaveAutoIdentificada = await buscarChavePorFingerprint(payloadChancela.keyFingerprint);
+          if (chaveAutoIdentificada) {
+            publicKeyB64 = chaveAutoIdentificada.publicKeyB64;
+            document.getElementById('publicKeyInput').value = publicKeyB64;
+            document.getElementById('contatoSelect').value = publicKeyB64;
+            try {
+              publicKey = await importarChavePublica(publicKeyB64);
+              motivoIrregularidade = "";
+            } catch (errAuto) {
+              motivoIrregularidade = "A chave encontrada automaticamente possui formato inválido.";
+            }
+          } else {
+            motivoIrregularidade = "Chave pública não informada e o Key ID do selo não foi encontrado no diretório oficial nem nos contatos salvos.";
+          }
+        }
+        
         if (publicKey) {
           const bytesOriginaisPDF = fileBytes.subarray(0, posSelo);
           const dadosParaVerificar = montarDadosParaAssinar(bytesOriginaisPDF, payloadJsonStr);
