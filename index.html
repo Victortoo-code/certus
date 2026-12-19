@@ -2249,7 +2249,7 @@ function abrirPedidoCadastro(json, nome) {
 
   const acoes = document.createElement('div'); acoes.className = 'modal-actions';
   const btnCopiar = document.createElement('button'); btnCopiar.className = 'btn-submit'; btnCopiar.style.marginTop = '0'; btnCopiar.textContent = 'Copiar pedido';
-  const btnEmail = document.createElement('button'); btnEmail.className = 'btn-secondary'; btnEmail.textContent = 'Abrir e-mail';
+  const btnEmail = document.createElement('button'); btnEmail.className = 'btn-secondary'; btnEmail.textContent = 'Abrir no Gmail';
   const btnFechar = document.createElement('button'); btnFechar.className = 'btn-secondary'; btnFechar.textContent = 'Fechar';
   acoes.append(btnCopiar, btnEmail, btnFechar);
   box.append(titulo, desc, area, acoes); overlay.appendChild(box); document.body.appendChild(overlay);
@@ -2262,9 +2262,34 @@ function abrirPedidoCadastro(json, nome) {
       .catch(() => { area.focus(); area.select(); toast('Não foi possível copiar automaticamente: o texto está selecionado, use Ctrl+C.', 'warning'); });
   };
   btnEmail.onclick = () => {
-    const assunto = encodeURIComponent(`Pedido de cadastro de chave pública - Certus (${nome})`);
-    const corpo = encodeURIComponent(`Solicito o cadastro da chave pública abaixo no diretório oficial do Certus (chaves.json).\n\n${json}\n`);
-    const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_RESPONSAVEL_DIRETORIO)}&su=${assunto}&body=${corpo}`;
+    const dados = JSON.parse(json);
+    const assunto = encodeURIComponent(`[Certus] Pedido de Cadastro de Chave — ${nome}`);
+    const corpoTexto = [
+      `CERTUS — PEDIDO DE CADASTRO DE CHAVE PÚBLICA`,
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      ``,
+      `Olá,`,
+      ``,
+      `Solicito o cadastro da minha chave pública no diretório oficial do Certus (chaves.json) para habilitação de chancela e validação de documentos.`,
+      ``,
+      `DADOS DO SOLICITANTE`,
+      `• Nome: ${dados.nome}`,
+      `• Key ID: ${dados.keyId}`,
+      `• Status: ${dados.status}`,
+      `• Data da solicitação: ${dados.adicionadaEm}`,
+      ``,
+      `OBJETO JSON PARA INCLUSÃO NO CHAVES.JSON`,
+      `────────────────────────────────────────`,
+      json,
+      `────────────────────────────────────────`,
+      ``,
+      `Nota de segurança: este pedido contém exclusivamente a chave pública. A chave privada permanece sob guarda local do solicitante.`,
+      ``,
+      `Atenciosamente,`,
+      `${nome}`
+    ].join('\n');
+
+    const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_RESPONSAVEL_DIRETORIO)}&su=${assunto}&body=${encodeURIComponent(corpoTexto)}`;
     window.open(urlGmail, '_blank', 'noopener');
   };
   btnFechar.onclick = fechar;
