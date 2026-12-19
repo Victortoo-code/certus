@@ -386,6 +386,83 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
 @keyframes toastIn{ from{opacity:0; transform:translateX(14px);} to{opacity:1; transform:none;} }
 @keyframes toastOut{ from{opacity:1; transform:none;} to{opacity:0; transform:translateX(14px);} }
 
+/* ---------------- Dark Mode ---------------- */
+html[data-theme="dark"] {
+  --bg-canvas: #0b1120;
+  --bg-sidebar: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-surface-raised: #263349;
+  --bg-inset: #0f172a;
+  --border-subtle: #334155;
+  --border-strong: #475569;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #64748b;
+
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --state-success-bg: rgba(5, 150, 105, 0.15);
+  --state-success-border: rgba(52, 211, 153, 0.35);
+  --state-danger-bg: rgba(220, 38, 38, 0.15);
+  --state-danger-border: rgba(248, 113, 113, 0.35);
+  --state-warning-bg: rgba(180, 83, 9, 0.18);
+  --state-warning-border: rgba(251, 191, 36, 0.35);
+}
+html[data-theme="dark"] .side-nav-item.active,
+html[data-theme="dark"] .session-active,
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] .drop-icon-wrapper,
+html[data-theme="dark"] .btn-copy-icon,
+html[data-theme="dark"] .modal-box,
+html[data-theme="dark"] .toast,
+html[data-theme="dark"] textarea.key-textarea:focus,
+html[data-theme="dark"] .text-input:focus {
+  background: #263349;
+}
+html[data-theme="dark"] .signer-banner,
+html[data-theme="dark"] .hash-panel {
+  background: rgba(15, 23, 42, 0.6);
+}
+html[data-theme="dark"] .notice-box.info { color: #93c5fd; border-color: #1e40af; }
+html[data-theme="dark"] .notice-box.warning { color: #fcd34d; }
+html[data-theme="dark"] .brand img { filter: brightness(0) invert(1); opacity: 0.92; }
+
+.theme-toggle {
+  margin-bottom: 10px;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 0.75rem;
+  padding: 8px 12px;
+}
+
+/* ---------------- Onboarding ---------------- */
+.onboarding-card {
+  background: var(--accent-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
+.onboarding-header {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.8rem; font-weight: 700; color: var(--accent); margin-bottom: 10px;
+}
+.onboarding-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.onboarding-step {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  font-size: 0.72rem; line-height: 1.4; color: var(--text-secondary);
+  cursor: pointer; text-align: left;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.onboarding-step:hover { border-color: var(--accent); transform: translateY(-1px); }
+.onboarding-step b { display: block; color: var(--text-primary); margin-bottom: 2px; font-size: 0.74rem; }
+@media (max-width: 760px) { .onboarding-steps { grid-template-columns: 1fr; } }
+
 /* Responsivo */
 @media (max-width:760px){
   .app-shell{ grid-template-columns:1fr; max-width:460px; }
@@ -436,6 +513,10 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
 
     <div class="sidebar-spacer"></div>
 
+    <button class="btn-secondary theme-toggle" id="btnThemeToggle" onclick="alternarTema()">
+      🌙 <span>Modo escuro</span>
+    </button>
+
     <div class="session-card">
       <div class="session-empty" id="sessionEmpty">Nenhuma sessão ativa</div>
       <div class="session-active" id="sessionActive" style="display:none;">
@@ -462,6 +543,26 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
 
       <!-- LOGIN -->
       <section id="login" class="tab-panel active">
+        <div class="onboarding-card" id="onboardingCard" style="display:none;">
+          <div class="onboarding-header">
+            <span>Primeira vez no Certus? Siga os 3 passos:</span>
+            <button class="btn-link" style="color:var(--text-muted); font-size:0.7rem;" onclick="dispensarOnboarding()">Dispensar</button>
+          </div>
+          <div class="onboarding-steps">
+            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
+              <b>1. Gerar chaves</b>
+              Crie seu par de chaves na aba "Chaves".
+            </button>
+            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
+              <b>2. Pedir cadastro</b>
+              Envie a chave pública ao admin pelo Gmail.
+            </button>
+            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
+              <b>3. Salvar perfil</b>
+              Proteja sua chave com senha para entrar aqui.
+            </button>
+          </div>
+        </div>
         <div class="active-session-banner" id="activeSessionBanner">
           <div class="signer-avatar" id="activeSessionAvatar">-</div>
           <div>Conectado como <b id="activeSessionName">-</b></div>
@@ -560,6 +661,22 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
               <option value="first">Apenas na Primeira Página</option>
               <option value="last">Apenas na Última Página</option>
             </select>
+          </div>
+        </div>
+
+        <div class="field-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <div class="field-label">Padrão do Nome do Arquivo <span class="field-hint">opcional</span></div>
+            <select class="text-input" id="fileSuffixMode" onchange="salvarPreferenciaNomeArquivo()">
+              <option value="_chancelado" selected>Adicionar "_chancelado"</option>
+              <option value="data">Adicionar data + "_chancelado"</option>
+              <option value="original">Manter nome original</option>
+              <option value="custom">Personalizado...</option>
+            </select>
+          </div>
+          <div id="customSuffixWrap" style="display:none;">
+            <div class="field-label">Sufixo personalizado</div>
+            <input type="text" class="text-input" id="customSuffixInput" placeholder="Ex.: _assinado" oninput="salvarPreferenciaNomeArquivo()">
           </div>
         </div>
 
@@ -1117,6 +1234,7 @@ async function renderPerfis() {
     });
   }
   atualizarBannerSessao();
+  atualizarOnboarding(perfis.length);
 }
 
 async function entrarComPerfil(id) {
@@ -1675,12 +1793,12 @@ async function processarPDF() {
 
 
       if (isBatch) {
-        zip.file(file.name.replace(/\.pdf$/i, '_chancelado.pdf'), pdfFinalBytes);
+        zip.file(montarNomeArquivoSaida(file.name), pdfFinalBytes);
       } else {
         const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = file.name.replace(/\.pdf$/i, '_chancelado.pdf');
+        link.download = montarNomeArquivoSaida(file.name);
         link.click();
       }
     }
@@ -1924,6 +2042,9 @@ async function validarPDF() {
       statusDiv.innerHTML = `
         <div class="audit-header"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Irregularidade detectada</div>
         <div class="audit-body">${esc(motivoIrregularidade)}</div>
+        <div style="margin-top:10px; padding:10px 12px; border-radius:8px; font-size:0.78rem; line-height:1.5; background:var(--bg-surface); border:1px solid var(--state-danger-border); color:var(--text-primary);">
+          💡 <b>O que fazer agora:</b> ${esc(obterDicaErro(motivoIrregularidade))}
+        </div>
         <div class="signer-banner"><div class="signer-avatar">${esc(nomeParaIniciais(payloadChancela.nome || '?'))}</div><div>Signatário declarado: <b>${esc(payloadChancela.nome || 'Não identificado')}</b></div></div>
         <button class="btn-secondary full" style="margin-top:14px;" onclick="gerarLaudoOficialPDF()">
           📄 Baixar Laudo de Verificação de Integridade — Irregularidade (PDF)
@@ -2314,6 +2435,106 @@ function copiarTextarea(elementId) {
   });
 })();
 
+/* ---------- Dark Mode ---------- */
+const STORAGE_THEME = 'certus_theme';
+
+function aplicarTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  const btn = document.getElementById('btnThemeToggle');
+  if (btn) {
+    btn.innerHTML = tema === 'dark' ? '☀️ <span>Modo claro</span>' : '🌙 <span>Modo escuro</span>';
+  }
+}
+
+function alternarTema() {
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const proximo = atual === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(STORAGE_THEME, proximo);
+  aplicarTema(proximo);
+}
+
+(function initTema() {
+  const salvo = localStorage.getItem(STORAGE_THEME);
+  if (salvo) {
+    aplicarTema(salvo);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    aplicarTema('dark');
+  }
+})();
+
+/* ---------- Onboarding ---------- */
+const STORAGE_ONBOARDING = 'certus_onboarding_dismissed';
+
+function dispensarOnboarding() {
+  localStorage.setItem(STORAGE_ONBOARDING, '1');
+  const card = document.getElementById('onboardingCard');
+  if (card) card.style.display = 'none';
+}
+
+function atualizarOnboarding(qtdPerfis) {
+  const card = document.getElementById('onboardingCard');
+  if (!card) return;
+  const dispensado = localStorage.getItem(STORAGE_ONBOARDING) === '1';
+  card.style.display = (!dispensado && qtdPerfis === 0) ? 'block' : 'none';
+}
+
+/* ---------- Sufixo do nome do arquivo ---------- */
+const STORAGE_SUFFIX = 'certus_file_suffix';
+
+function salvarPreferenciaNomeArquivo() {
+  const mode = document.getElementById('fileSuffixMode').value;
+  const custom = document.getElementById('customSuffixInput').value;
+  document.getElementById('customSuffixWrap').style.display = mode === 'custom' ? 'block' : 'none';
+  localStorage.setItem(STORAGE_SUFFIX, JSON.stringify({ mode, custom }));
+}
+
+function carregarPreferenciaNomeArquivo() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_SUFFIX));
+    if (!saved) return;
+    document.getElementById('fileSuffixMode').value = saved.mode || '_chancelado';
+    document.getElementById('customSuffixInput').value = saved.custom || '';
+    document.getElementById('customSuffixWrap').style.display = saved.mode === 'custom' ? 'block' : 'none';
+  } catch (e) {}
+}
+
+function montarNomeArquivoSaida(nomeOriginal) {
+  const base = nomeOriginal.replace(/\.pdf$/i, '');
+  const mode = document.getElementById('fileSuffixMode').value;
+  if (mode === 'original') return `${base}.pdf`;
+  if (mode === 'data') {
+    const d = new Date();
+    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `${base}_${stamp}_chancelado.pdf`;
+  }
+  if (mode === 'custom') {
+    const limpo = (document.getElementById('customSuffixInput').value || '_chancelado').replace(/[\\/:*?"<>|]/g, '');
+    return `${base}${limpo}.pdf`;
+  }
+  return `${base}_chancelado.pdf`;
+}
+
+/* ---------- Dicas amigáveis de erro ---------- */
+function obterDicaErro(motivo) {
+  const m = String(motivo || '').toLowerCase();
+  if (m.includes('não possui selo')) {
+    return 'Este arquivo não foi chancelado pelo Certus (ou foi impresso/salvo novamente por um navegador ou editor, o que remove o selo). Peça ao remetente o PDF original gerado pelo Certus.';
+  }
+  if (m.includes('não consta no diretório')) {
+    return 'A chave usada para assinar ainda não está cadastrada no chaves.json oficial. Confirme com o responsável pelo diretório se o pedido de cadastro já foi concluído.';
+  }
+  if (m.includes('alterado') || m.includes('inválida') || m.includes('corrompido')) {
+    return 'Evite abrir e "Salvar como" ou "Imprimir em PDF", pois isso altera os bytes do arquivo. Solicite o PDF original enviado diretamente por quem o chancelou.';
+  }
+  if (m.includes('versão anterior') || m.includes('ilegível')) {
+    return 'Este selo foi gerado em uma versão antiga do Certus. Peça ao signatário para chancelar novamente usando a versão atual.';
+  }
+  if (m.includes('diretório oficial de chaves (chaves.json)')) {
+    return 'Verifique sua conexão ou se o arquivo chaves.json está acessível junto ao sistema, e tente novamente.';
+  }
+  return 'Confira se você enviou o arquivo original correto e tente novamente.';
+}
+
 /* ---------- Service Worker & Inicialização ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -2325,6 +2546,7 @@ window.addEventListener('load', async () => {
   await migrarLocalStorageParaIDB();
   await limparHistoricoDeDocumentos();
   await renderPerfis();
+  carregarPreferenciaNomeArquivo();
   setTimeout(() => atualizarIndicadorNav(document.querySelector('.side-nav-item.active')), 80);
 });
 </script>
