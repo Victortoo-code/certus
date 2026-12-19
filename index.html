@@ -2264,7 +2264,8 @@ function abrirPedidoCadastro(json, nome) {
   btnEmail.onclick = () => {
     const assunto = encodeURIComponent(`Pedido de cadastro de chave pública - Certus (${nome})`);
     const corpo = encodeURIComponent(`Solicito o cadastro da chave pública abaixo no diretório oficial do Certus (chaves.json).\n\n${json}\n`);
-    window.location.href = `mailto:${EMAIL_RESPONSAVEL_DIRETORIO}?subject=${assunto}&body=${corpo}`;
+    const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_RESPONSAVEL_DIRETORIO)}&su=${assunto}&body=${corpo}`;
+    window.open(urlGmail, '_blank', 'noopener');
   };
   btnFechar.onclick = fechar;
   overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(); });
