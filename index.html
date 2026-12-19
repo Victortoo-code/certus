@@ -506,7 +506,6 @@ textarea.key-textarea::placeholder, .text-input::placeholder{ color:var(--text-m
               <button class="btn-secondary" onclick="copiarTextarea('generatedPublicKey')">Copiar</button>
               <button class="btn-secondary" onclick="gerarPedidoCadastro()">Gerar pedido de cadastro</button>
             </div>
-            <textarea class="key-textarea" id="pedidoCadastroOutput" readonly style="display:none; margin-top:8px;"></textarea>
           </div>
           <div class="field-group">
             <div class="field-label">ID desta chave</div>
@@ -2228,10 +2227,48 @@ async function gerarPedidoCadastro() {
   try { keyId = await keyIdDePublica(pub); } catch (e) { toast('A chave pública informada não parece válida.', 'error'); return; }
   const h = new Date();
   const adicionadaEm = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
-  const out = document.getElementById('pedidoCadastroOutput');
-  out.value = JSON.stringify({ nome, publicKeyB64: pub, keyId, status: 'ativa', adicionadaEm }, null, 2);
-  out.style.display = 'block';
-  copiarTextarea('pedidoCadastroOutput');
+  abrirPedidoCadastro(JSON.stringify({ nome, publicKeyB64: pub, keyId, status: 'ativa', adicionadaEm }, null, 2), nome);
+}
+
+// Endereço de e-mail do responsável pelo diretório oficial (preencher quando definido).
+const EMAIL_RESPONSAVEL_DIRETORIO = 'victormorais@grupobrisanet.com.br';
+
+function abrirPedidoCadastro(json, nome) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const box = document.createElement('div');
+  box.className = 'modal-box'; box.style.maxWidth = '480px';
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+
+  const titulo = document.createElement('div'); titulo.className = 'modal-title';
+  titulo.textContent = 'Pedido de cadastro gerado';
+  const desc = document.createElement('div'); desc.className = 'modal-desc';
+  desc.textContent = 'Falta um passo: copie o pedido abaixo e envie ao responsável pelo diretório oficial de chaves. Só depois do cadastro os documentos que você chancelar poderão ser validados. O pedido contém apenas a chave pública; nunca envie sua chave privada.';
+  const area = document.createElement('textarea');
+  area.className = 'key-textarea'; area.readOnly = true; area.value = json; area.style.marginTop = '10px';
+
+  const acoes = document.createElement('div'); acoes.className = 'modal-actions';
+  const btnCopiar = document.createElement('button'); btnCopiar.className = 'btn-submit'; btnCopiar.style.marginTop = '0'; btnCopiar.textContent = 'Copiar pedido';
+  const btnEmail = document.createElement('button'); btnEmail.className = 'btn-secondary'; btnEmail.textContent = 'Abrir e-mail';
+  const btnFechar = document.createElement('button'); btnFechar.className = 'btn-secondary'; btnFechar.textContent = 'Fechar';
+  acoes.append(btnCopiar, btnEmail, btnFechar);
+  box.append(titulo, desc, area, acoes); overlay.appendChild(box); document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+  setTimeout(() => { area.focus(); area.select(); }, 60);
+
+  const fechar = () => { overlay.classList.remove('open'); setTimeout(() => overlay.remove(), 200); };
+  btnCopiar.onclick = () => {
+    navigator.clipboard.writeText(json).then(() => { btnCopiar.textContent = 'Copiado ✔'; toast('Pedido copiado. Agora envie ao responsável pelo diretório.', 'success'); })
+      .catch(() => { area.focus(); area.select(); toast('Não foi possível copiar automaticamente: o texto está selecionado, use Ctrl+C.', 'warning'); });
+  };
+  btnEmail.onclick = () => {
+    const assunto = encodeURIComponent(`Pedido de cadastro de chave pública - Certus (${nome})`);
+    const corpo = encodeURIComponent(`Solicito o cadastro da chave pública abaixo no diretório oficial do Certus (chaves.json).\n\n${json}\n`);
+    window.location.href = `mailto:${EMAIL_RESPONSAVEL_DIRETORIO}?subject=${assunto}&body=${corpo}`;
+  };
+  btnFechar.onclick = fechar;
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
 }
 
 function copiarTextarea(elementId) {
