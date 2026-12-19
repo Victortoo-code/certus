@@ -60,13 +60,11 @@
 
 body{
   font-family:var(--font-body);
-  background:var(--bg-canvas);
+  background:var(--bg-surface);
   color:var(--text-primary);
   min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:28px;
+  margin:0;
+  padding:0;
 }
 
 ::selection{ background:var(--accent); color:#fff; }
@@ -78,15 +76,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .app-shell{
   width:100%;
-  max-width:920px;
-  min-height:600px;
+  min-height:100vh;
   background:var(--bg-surface);
-  border-radius:20px;
-  border:1px solid var(--border-subtle);
-  box-shadow:0 20px 45px -20px rgba(15,23,42,0.18), 0 8px 20px -10px rgba(15,23,42,0.08);
-  overflow:hidden;
+  border-radius:0;
+  border:none;
+  box-shadow:none;
+  overflow:visible;
   display:grid;
-  grid-template-columns:220px 1fr;
+  grid-template-columns:240px 1fr;
   animation:shellIn .5s var(--ease-out) both;
 }
 
@@ -208,7 +205,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .panel-body{ padding:26px 34px 34px; overflow-y:auto; }
 
-.tab-panel{ display:none; }
+.tab-panel{ display:none; max-width:960px; }
 .tab-panel.active{ display:block; animation:panelIn .35s var(--ease-out) both; }
 @keyframes panelIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
 
