@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Certus — Documentos certos. Decisões seguras.</title>
 
 <!-- Metatags Open Graph & PWA -->
@@ -431,34 +434,62 @@ html[data-theme="dark"] .brand img { filter: brightness(0) invert(1); opacity: 0
   padding: 8px 12px;
 }
 
-/* ---------------- Onboarding ---------------- */
-.onboarding-card {
-  background: var(--accent-soft);
-  border: 1px solid #bfdbfe;
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  margin-bottom: 18px;
+/* ---------------- Onboarding dinâmico ---------------- */
+[hidden] { display: none !important; }
+.onboard { position: fixed; right: 18px; bottom: 18px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.onboard-fab {
+  display: flex; align-items: center; gap: 9px; cursor: pointer;
+  background: var(--bg-surface); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 7px 14px 7px 8px; font-size: 0.78rem; font-weight: 700; font-family: var(--font-body);
+  box-shadow: 0 8px 26px rgba(15,23,42,0.18); transition: transform .2s var(--ease-spring), border-color .2s ease;
 }
-html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
-.onboarding-header {
-  display: flex; align-items: center; justify-content: space-between;
-  font-size: 0.8rem; font-weight: 700; color: var(--accent); margin-bottom: 10px;
+.onboard-fab:hover { transform: translateY(-2px); border-color: var(--accent); }
+.onboard-ring { width: 28px; height: 28px; transform: rotate(-90deg); }
+.onboard-ring circle { fill: none; stroke-width: 4; }
+.onboard-ring .rg-bg { stroke: var(--border-subtle); }
+.onboard-ring .rg-fg { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: 94.25; transition: stroke-dashoffset .7s var(--ease-out); }
+.onboard.pronto .onboard-ring .rg-fg { stroke: var(--state-success); }
+.onboard-panel {
+  width: min(92vw, 350px); background: var(--bg-surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); box-shadow: 0 18px 50px rgba(15,23,42,0.28); padding: 16px;
+  animation: onboardIn .35s var(--ease-spring);
 }
-.onboarding-steps {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-}
-.onboarding-step {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 9px 10px;
-  font-size: 0.72rem; line-height: 1.4; color: var(--text-secondary);
-  cursor: pointer; text-align: left;
-  transition: border-color .15s ease, transform .15s ease;
-}
-.onboarding-step:hover { border-color: var(--accent); transform: translateY(-1px); }
-.onboarding-step b { display: block; color: var(--text-primary); margin-bottom: 2px; font-size: 0.74rem; }
-@media (max-width: 760px) { .onboarding-steps { grid-template-columns: 1fr; } }
+@keyframes onboardIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.onboard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.onboard-title { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+.onboard-sub { font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+.onboard-x { background: none; border: 1px solid var(--border-subtle); border-radius: 8px; width: 26px; height: 26px; cursor: pointer; color: var(--text-secondary); font-size: 1rem; line-height: 1; }
+.onboard-bar { height: 6px; background: var(--border-subtle); border-radius: 99px; margin: 12px 0 10px; overflow: hidden; }
+.onboard-bar-fill { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .7s var(--ease-out); }
+.onboard.pronto .onboard-bar-fill { background: var(--state-success); }
+.onboard-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.onboard-step { display: flex; gap: 10px; padding: 9px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface-raised); transition: border-color .25s ease, opacity .25s ease, background .25s ease; }
+.onboard-dot { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.7rem; font-weight: 800; background: var(--border-subtle); color: var(--text-secondary); }
+.onboard-step-t { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); }
+.onboard-step-d { font-size: 0.7rem; line-height: 1.45; color: var(--text-secondary); margin-top: 2px; }
+.onboard-step .btn-submit { margin: 8px 0 0; width: auto; padding: 6px 12px; font-size: 0.72rem; }
+.onboard-step.estado-atual { border-color: var(--accent); background: var(--accent-soft); }
+.onboard-step.estado-atual .onboard-dot { background: var(--accent); color: #fff; }
+.onboard-step.estado-feito { opacity: .75; }
+.onboard-step.estado-feito .onboard-dot { background: var(--state-success); color: #fff; }
+.onboard-step.estado-feito .onboard-step-t { text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.onboard-step.estado-aguardando .onboard-dot { background: var(--state-warning); color: #fff; }
+.onboard-step.estado-aguardando { border-color: var(--state-warning-border); background: var(--state-warning-bg); }
+.onboard-step.estado-aguardando .onboard-step-t, .onboard-step.estado-aguardando .onboard-step-d { color: var(--state-warning); }
+.onboard-step.estado-bloqueado { opacity: .55; }
+.onboard-step.acabou-de-concluir { animation: onboardPop .7s var(--ease-spring); }
+@keyframes onboardPop { 0% { transform: scale(.96); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.onboard-foot { margin-top: 10px; text-align: right; }
+.onboard-foot .btn-link { font-size: 0.7rem; color: var(--text-muted); }
+.onboard-target { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 10px; animation: onboardPulse 1.2s ease-in-out 4; }
+@keyframes onboardPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,.55); } 50% { box-shadow: 0 0 0 10px rgba(37,99,235,0); } }
+.app-version { font-size: 0.66rem; color: var(--text-muted); text-align: center; margin-top: 8px; }
+.update-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1200; display: flex; gap: 12px; align-items: center; background: var(--bg-surface); border: 1px solid var(--accent); border-radius: var(--radius-md); padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2); font-size: .8rem; color: var(--text-primary); }
+.update-bar .btn-submit { margin: 0; width: auto; padding: 7px 14px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .onboard-panel, .onboard-step, .onboard-target, .onboard-bar-fill, .onboard-ring .rg-fg { animation: none !important; transition: none !important; } }
+@media (max-width: 760px) { .onboard { right: 10px; bottom: 10px; } }
 
 /* Responsivo */
 @media (max-width:760px){
@@ -476,6 +507,88 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
   .panel-header{ padding:20px 20px 14px; }
   .panel-body{ padding:20px; }
   .toast-stack{ left:16px; right:16px; bottom:16px; max-width:none; }
+}
+
+/* ---------------- Telas grandes ---------------- */
+/* Tudo é dimensionado em rem; em monitores maiores a escala raiz cresce e o conteúdo acompanha, mantendo a proporção do notebook. */
+.app-shell { grid-template-columns: 15rem 1fr; }
+.sidebar { padding: 1.5rem 1rem; }
+.panel-header { padding: 1.625rem 2.125rem 1.125rem; }
+.panel-body { padding: 1.625rem 2.125rem 2.125rem; }
+.tab-panel { max-width: none; }
+.tab-panel > * { max-width: 62rem; }
+.modal-box { max-width: 22.5rem; }
+.toast-stack { max-width: 20rem; }
+@media (min-width: 1500px) { html { font-size: 17px; } }
+@media (min-width: 1800px) { html { font-size: 18px; } }
+@media (min-width: 2200px) { html { font-size: 20px; } }
+@media (min-width: 2800px) { html { font-size: 24px; } }
+@media (min-width: 1500px) {
+  .panel-header, .panel-body { padding-inline: max(2.125rem, calc((100% - 62rem) / 2)); }
+}
+@media (max-width: 760px) { .modal-box { max-width: 22.5rem; } }
+
+/* ---------------- Celular ---------------- */
+.so-mobile { display: none; }
+.notice-mobile { font-size: 0.75rem; line-height: 1.5; padding: 10px 12px; margin-bottom: 14px; border-radius: var(--radius-sm); background: var(--state-warning-bg); border: 1px solid var(--state-warning-border); color: var(--state-warning); }
+@media (max-width: 760px) {
+  html { font-size: 16px; }
+  body { min-height: 100dvh; }
+  .so-mobile { display: block; }
+  .app-shell { display: block; max-width: none; min-height: 100dvh; }
+
+  /* barra superior */
+  .sidebar { position: sticky; top: 0; z-index: 800; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; overflow: visible; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+  .brand { flex: 1 1 auto; padding: 0; }
+  .brand img { max-width: 110px; }
+  .sidebar-spacer, .app-version { display: none; }
+  #btnGuia, #btnThemeToggle { order: 2; width: 42px; height: 42px; min-height: 42px; padding: 0; margin: 0; display: grid; place-items: center; font-size: 1.1rem; border-radius: 12px; }
+  #btnGuia span, #btnThemeToggle span { display: none; }
+  .session-card { order: 3; flex: 1 1 100%; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--border-subtle); }
+  .session-card:has(#sessionActive[style*="none"]) { display: none; }
+  .session-empty { display: none; }
+
+  /* navegação inferior (alcance do polegar) */
+  .side-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 850; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(15,23,42,0.1); }
+  .side-nav-item { flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-height: 52px; padding: 6px 4px; font-size: 0.66rem; border-radius: 12px; text-align: center; animation: none; }
+  .side-nav-item span { display: block; }
+  .side-nav-item svg { width: 22px; height: 22px; }
+  .side-nav-item, .side-nav-item:hover { transform: none; }
+  .side-nav-item:hover { background: transparent; }
+  .side-nav-item.active, .side-nav-item.active:hover { background: var(--accent-soft); box-shadow: none; }
+  .nav-indicator { top: 0 !important; bottom: auto !important; }
+
+  /* conteúdo */
+  .panel-header { padding: 16px; }
+  .panel-title { font-size: 1.1rem; }
+  .panel-body { padding: 16px 16px calc(92px + env(safe-area-inset-bottom)); overflow: visible; }
+  .tab-panel > * { max-width: none; }
+  input, textarea, select { font-size: 16px !important; }
+  .btn-submit, .btn-secondary, .btn-link, .session-signout { min-height: 44px; }
+  .field-group[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  .key-row { flex-wrap: wrap; }
+  .key-row > * { flex: 1 1 140px; }
+  div[style*="display:flex; gap:8px; margin-top:10px;"] { flex-direction: column; }
+  .profile-card { flex-wrap: wrap; }
+  .profile-card .profile-name { flex: 1 1 calc(100% - 56px); min-width: 0; }
+  .profile-card .btn-secondary, .profile-card .btn-link { flex: 1 1 auto; }
+  .drop-zone { padding: 22px 14px; }
+  .file-name { max-width: 60vw; }
+  .audit-card { padding: 14px; }
+  .hash-panel *, .signer-banner * { overflow-wrap: anywhere; }
+
+  /* janelas como "bottom sheet" */
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal-box, .modal-box[style] { max-width: none !important; width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .modal-actions { flex-wrap: wrap; }
+  .modal-actions button { flex: 1 1 45%; min-height: 46px; }
+
+  /* avisos acima da barra inferior */
+  .toast-stack { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
+  .onboard { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); align-items: stretch; }
+  .onboard-fab { align-self: flex-end; }
+  .onboard-panel { width: 100%; max-height: 62dvh; overflow-y: auto; }
+  .update-bar { left: 12px; right: 12px; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
 }
 </style>
 </head>
@@ -510,6 +623,10 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
 
     <div class="sidebar-spacer"></div>
 
+    <button class="btn-secondary theme-toggle" id="btnGuia" onclick="reabrirOnboarding()">
+      🧭 <span>Primeiros passos</span>
+    </button>
+
     <button class="btn-secondary theme-toggle" id="btnThemeToggle" onclick="alternarTema()">
       🌙 <span>Modo escuro</span>
     </button>
@@ -527,6 +644,7 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
         </div>
       </div>
     </div>
+    <div class="app-version" id="appVersion"></div>
   </aside>
 
   <main class="main-panel">
@@ -540,26 +658,6 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
 
       <!-- LOGIN -->
       <section id="login" class="tab-panel active">
-        <div class="onboarding-card" id="onboardingCard" style="display:none;">
-          <div class="onboarding-header">
-            <span>Primeira vez no Certus? Siga os 3 passos:</span>
-            <button class="btn-link" style="color:var(--text-muted); font-size:0.7rem;" onclick="dispensarOnboarding()">Dispensar</button>
-          </div>
-          <div class="onboarding-steps">
-            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
-              <b>1. Gerar chaves</b>
-              Crie seu par de chaves na aba "Chaves".
-            </button>
-            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
-              <b>2. Pedir cadastro</b>
-              Envie a chave pública ao admin pelo Gmail.
-            </button>
-            <button class="onboarding-step" onclick="switchTab('chaves', document.querySelector('.side-nav-item[data-tab=chaves]'))">
-              <b>3. Salvar perfil</b>
-              Proteja sua chave com senha para entrar aqui.
-            </button>
-          </div>
-        </div>
         <div class="active-session-banner" id="activeSessionBanner">
           <div class="signer-avatar" id="activeSessionAvatar">-</div>
           <div>Conectado como <b id="activeSessionName">-</b></div>
@@ -569,7 +667,7 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
         <div class="profile-grid" id="profileGrid"></div>
         <div class="notice-box info" id="noProfilesNotice">Nenhum perfil salvo neste navegador ainda.</div>
 
-        <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="executarImportacaoPerfil(event)">
+        <input type="file" id="importBackupInput" aria-label="Importar backup de perfil (.json)" accept=".json" style="display:none;" onchange="executarImportacaoPerfil(event)">
         <div style="display:flex; gap:8px; margin-top:10px;">
           <button class="btn-secondary full" onclick="document.getElementById('importBackupInput').click()">
             📥 Importar Backup de Perfil (.json)
@@ -586,12 +684,13 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
 
       <!-- CHAVES -->
       <section id="chaves" class="tab-panel">
+        <div class="so-mobile notice-mobile">📱 <b>No celular:</b> o navegador pode apagar os dados do site se ele ficar muito tempo sem uso. Baixe o backup do seu perfil (botão 💾) e, se possível, adicione o Certus à tela inicial.</div>
         <button class="btn-submit" id="btnGerarChave" onclick="gerarParDeChaves()">Gerar Novo Par de Chaves</button>
 
         <div class="keypair-result" id="keypairResult">
           <div class="field-group">
             <div class="field-label">🔒 Chave Privada — só sua <span class="field-hint">não compartilhe</span></div>
-            <textarea class="key-textarea" id="generatedPrivateKey" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
+            <textarea class="key-textarea" id="generatedPrivateKey" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chave privada gerada" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
             <div class="key-row">
               <button class="btn-secondary" onclick="copiarTextarea('generatedPrivateKey')">Copiar</button>
               <button class="btn-secondary" onclick="usarNaAba('generatedPrivateKey','privateKeyInput','chancelar')">Usar para chancelar</button>
@@ -599,10 +698,10 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
           </div>
           <div class="field-group">
             <div class="field-label">🌐 Chave Pública — envie ao responsável pelo diretório oficial <span class="field-hint">só ela; para seus documentos poderem ser validados</span></div>
-            <textarea class="key-textarea" id="generatedPublicKey" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
+            <textarea class="key-textarea" id="generatedPublicKey" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chave pública gerada" placeholder="Gere acima, ou cole uma chave existente aqui"></textarea>
             <div class="key-row">
               <button class="btn-secondary" onclick="copiarTextarea('generatedPublicKey')">Copiar</button>
-              <button class="btn-secondary" onclick="gerarPedidoCadastro()">Gerar pedido de cadastro</button>
+              <button class="btn-secondary" id="btnPedidoCadastro" onclick="gerarPedidoCadastro()">Gerar pedido de cadastro</button>
             </div>
           </div>
           <div class="field-group">
@@ -612,8 +711,8 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
 
           <div class="field-group" style="border-top:1px dashed var(--border-subtle); padding-top:16px;">
             <div class="field-label">Salvar neste dispositivo</div>
-            <input type="text" class="text-input" id="saveProfileName" placeholder="Seu nome" style="margin-bottom:8px;">
-            <input type="password" class="text-input" id="saveProfilePin" placeholder="Senha (mín. 8, com letras e números)">
+            <input type="text" class="text-input" id="saveProfileName" aria-label="Seu nome para o perfil" placeholder="Seu nome" style="margin-bottom:8px;">
+            <input type="password" class="text-input" id="saveProfilePin" aria-label="Senha do perfil (mínimo 8 caracteres, com letras e números)" placeholder="Senha (mín. 8, com letras e números)">
             <button class="btn-secondary full" style="margin-top:10px;" onclick="salvarPerfilAtual()">Salvar chave privada protegida por senha</button>
           </div>
         </div>
@@ -623,19 +722,19 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
       <section id="chancelar" class="tab-panel">
         <div class="field-group">
           <div class="field-label">Responsável pela chancela</div>
-          <input type="text" class="text-input" id="signerNameInput" placeholder="Seu nome completo" oninput="atualizarOverlayCarimbo()">
+          <input type="text" class="text-input" id="signerNameInput" aria-label="Nome do responsável pela chancela" placeholder="Seu nome completo" oninput="atualizarOverlayCarimbo()">
         </div>
 
         <div class="field-group">
           <div class="field-label">Chave Privada <span class="field-hint">de "Entrar" ou "Chaves"</span></div>
-          <textarea class="key-textarea" id="privateKeyInput" placeholder="Entre com um perfil salvo, ou cole aqui sua chave privada"></textarea>
+          <textarea class="key-textarea" id="privateKeyInput" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chave privada para chancelar" placeholder="Entre com um perfil salvo, ou cole aqui sua chave privada"></textarea>
         </div>
 
         <!-- Opções de Posição, Páginas e Layout do Carimbo -->
         <div class="field-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
           <div>
             <div class="field-label">Layout do Carimbo</div>
-            <select class="text-input" id="stampStyleInput" onchange="atualizarOverlayCarimbo()">
+            <select class="text-input" id="stampStyleInput" aria-label="Estilo do carimbo" onchange="atualizarOverlayCarimbo()">
               <option value="padrao" selected>Padrão (Badge + 3 Linhas)</option>
               <option value="compacto">Compacto (Linha Única)</option>
               <option value="expandido">Expandido (Detalhado + FP)</option>
@@ -644,7 +743,7 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
           </div>
           <div>
             <div class="field-label">Posição do Carimbo</div>
-            <select class="text-input" id="stampPositionInput" onchange="atualizarOverlayCarimbo()">
+            <select class="text-input" id="stampPositionInput" aria-label="Posição do carimbo" onchange="atualizarOverlayCarimbo()">
               <option value="top-right" selected>Canto Superior Direito</option>
               <option value="top-left">Canto Superior Esquerdo</option>
               <option value="bottom-right">Canto Inferior Direito</option>
@@ -653,7 +752,7 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
           </div>
           <div>
             <div class="field-label">Aplicação nas Páginas</div>
-            <select class="text-input" id="stampPagesInput">
+            <select class="text-input" id="stampPagesInput" aria-label="Páginas que recebem o carimbo">
               <option value="all" selected>Todas as Páginas</option>
               <option value="first">Apenas na Primeira Página</option>
               <option value="last">Apenas na Última Página</option>
@@ -664,7 +763,7 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
         <div class="field-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
           <div>
             <div class="field-label">Padrão do Nome do Arquivo <span class="field-hint">opcional</span></div>
-            <select class="text-input" id="fileSuffixMode" onchange="salvarPreferenciaNomeArquivo()">
+            <select class="text-input" id="fileSuffixMode" aria-label="Sufixo do nome do arquivo" onchange="salvarPreferenciaNomeArquivo()">
               <option value="_chancelado" selected>Adicionar "_chancelado"</option>
               <option value="data">Adicionar data + "_chancelado"</option>
               <option value="original">Manter nome original</option>
@@ -673,12 +772,12 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
           </div>
           <div id="customSuffixWrap" style="display:none;">
             <div class="field-label">Sufixo personalizado</div>
-            <input type="text" class="text-input" id="customSuffixInput" placeholder="Ex.: _assinado" oninput="salvarPreferenciaNomeArquivo()">
+            <input type="text" class="text-input" id="customSuffixInput" aria-label="Sufixo personalizado" placeholder="Ex.: _assinado" oninput="salvarPreferenciaNomeArquivo()">
           </div>
         </div>
 
-        <input type="file" id="pdfInput" accept="application/pdf" multiple style="display:none">
-        <div class="drop-zone" id="dropZoneSign" onclick="document.getElementById('pdfInput').click()">
+        <input type="file" id="pdfInput" aria-label="Selecionar PDFs para chancelar" accept="application/pdf" multiple style="display:none">
+        <div class="drop-zone" id="dropZoneSign" role="button" tabindex="0" aria-label="Selecionar PDFs para chancelar" onclick="document.getElementById('pdfInput').click()">
           <div class="drop-icon-wrapper"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
           <div>
             <div class="drop-title">Arraste os PDFs aqui ou clique para buscar</div>
@@ -740,8 +839,8 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
           <div class="field-hint" style="padding:10px 12px; border-radius:8px; background:rgba(37,99,235,0.06); border:1px solid var(--border-subtle); line-height:1.5;">🏛️ O signatário é identificado <b>automaticamente</b> pelo diretório oficial de chaves. Não é preciso informar nenhuma chave.</div>
         </div>
 
-        <input type="file" id="pdfValidateInput" accept="application/pdf" style="display:none">
-        <div class="drop-zone" id="dropZoneVal" onclick="document.getElementById('pdfValidateInput').click()">
+        <input type="file" id="pdfValidateInput" aria-label="Selecionar PDF para validar" accept="application/pdf" style="display:none">
+        <div class="drop-zone" id="dropZoneVal" role="button" tabindex="0" aria-label="Selecionar PDF para validar" onclick="document.getElementById('pdfValidateInput').click()">
           <div class="drop-icon-wrapper"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
           <div>
             <div class="drop-title">Arraste o PDF a ser auditado ou clique para buscar</div>
@@ -766,7 +865,26 @@ html[data-theme="dark"] .onboarding-card { border-color: #1e40af; }
   </main>
 </div>
 
-<div class="toast-stack" id="toastStack"></div>
+<div class="onboard" id="onboard" hidden>
+  <div class="onboard-panel" id="onboardPanel" role="region" aria-label="Primeiros passos" hidden>
+    <div class="onboard-head">
+      <div>
+        <div class="onboard-title" id="onboardTitle">Primeiros passos</div>
+        <div class="onboard-sub" id="onboardSub"></div>
+      </div>
+      <button class="onboard-x" aria-label="Minimizar guia" onclick="alternarPainelOnboarding(false)">–</button>
+    </div>
+    <div class="onboard-bar" aria-hidden="true"><div class="onboard-bar-fill" id="onboardBar"></div></div>
+    <ol class="onboard-list" id="onboardList"></ol>
+    <div class="onboard-foot"><button class="btn-link" id="onboardDispensar" onclick="dispensarOnboarding()">Não mostrar novamente</button></div>
+  </div>
+  <button class="onboard-fab" id="onboardFab" aria-expanded="false" aria-controls="onboardPanel" onclick="alternarPainelOnboarding()">
+    <svg class="onboard-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="rg-bg" cx="18" cy="18" r="15"/><circle class="rg-fg" id="onboardRing" cx="18" cy="18" r="15"/></svg>
+    <span id="onboardFabText">Primeiros passos</span>
+  </button>
+</div>
+
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
 
 <script>
 window.pdfjsReady = import('./vendor/pdf.min.mjs').then(m => {
@@ -775,22 +893,47 @@ window.pdfjsReady = import('./vendor/pdf.min.mjs').then(m => {
   return m;
 }).catch(e => { console.error('Certus: falha ao carregar pdf.js', e); return null; });
 
+const APP_VERSION = '1.0.0';
+const LIMITE_ARQUIVO_MB = 50;
+const LIMITE_LOTE = 30;
+const INATIVIDADE_MS = 15 * 60 * 1000;
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { console.warn('Certus:', e); return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Certus:', e); return false; } }
+
+function baixarBlob(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function mensagemLimites(files, permitirLote) {
+  if (permitirLote && files.length > LIMITE_LOTE) return `O lote tem ${files.length} arquivos; o máximo é ${LIMITE_LOTE} por vez.`;
+  const grande = files.find(f => f.size > LIMITE_ARQUIVO_MB * 1024 * 1024);
+  if (grande) return `"${grande.name}" tem mais de ${LIMITE_ARQUIVO_MB} MB. Reduza o arquivo ou divida o documento.`;
+  return null;
+}
+
+async function detectarRiscosDoPDF(file) {
+  const texto = new TextDecoder('latin1').decode(new Uint8Array(await file.arrayBuffer()));
+  return { assinado: /\/ByteRange\s*\[/.test(texto), chancelado: /%CHANCELA_(?:ECDSA|CERTUS)_V3:/.test(texto) };
+}
+
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 const TAG_SELO = "%CHANCELA_CERTUS_V3:";
-const STORAGE_PERFIS = 'certus_perfis_v1';
-const STORAGE_CONTATOS = 'certus_contatos_v1';
 const DB_NAME = 'CertusDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let sessaoAtual = null;
 let ultimoLaudoData = null;
 let previewPdfDoc = null;
 let previewCurrentPage = 1;
 let perfisCache = [];
-let contatosCache = [];
 
 const TAB_INFO = {
   login:     { eyebrow:'Sessão',   title:'Entrar',             desc:'Entre com um perfil salvo neste computador, ou crie um novo em "Chaves".' },
@@ -835,7 +978,7 @@ function abrirModal({ title, description, tipo = 'confirm', confirmLabel = 'Conf
       <div class="modal-box" role="dialog" aria-modal="true">
         <div class="modal-title">${esc(title)}</div>
         ${description ? `<div class="modal-desc">${esc(description)}</div>` : ''}
-        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" placeholder="Senha" autocomplete="off">` : ''}
+        ${tipo === 'pin' ? `<input type="password" class="text-input modal-input" id="modalInput" aria-label="Senha do perfil" placeholder="Senha" autocomplete="off">` : ''}
         <div class="modal-actions">
           <button class="btn-secondary" id="modalCancel">${cancelLabel}</button>
           <button class="${danger ? 'btn-danger' : 'btn-submit'}" id="modalConfirm" style="margin-top:0;">${confirmLabel}</button>
@@ -867,7 +1010,7 @@ function initDB() {
     request.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains('perfis')) db.createObjectStore('perfis', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('contatos')) db.createObjectStore('contatos', { keyPath: 'id' });
+      if (db.objectStoreNames.contains('contatos')) db.deleteObjectStore('contatos');
       if (!db.objectStoreNames.contains('historico')) {
         const histStore = db.createObjectStore('historico', { keyPath: 'id' });
         histStore.createIndex('docId', 'docId', { unique: false });
@@ -918,29 +1061,9 @@ async function idbDelete(storeName, id) {
   } catch (e) { return false; }
 }
 
-async function migrarLocalStorageParaIDB() {
-  try {
-    const perfisLS = JSON.parse(localStorage.getItem(STORAGE_PERFIS)) || [];
-    for (const p of perfisLS) await idbPut('perfis', p);
-    const contatosLS = JSON.parse(localStorage.getItem(STORAGE_CONTATOS)) || [];
-    for (const c of contatosLS) await idbPut('contatos', c);
-  } catch (e) { console.warn('Certus:', e); }
-}
-
 async function carregarPerfis() {
   perfisCache = await idbGetAll('perfis');
-  if (perfisCache.length === 0) {
-    perfisCache = JSON.parse(localStorage.getItem(STORAGE_PERFIS)) || [];
-  }
   return perfisCache;
-}
-
-async function carregarContatos() {
-  contatosCache = await idbGetAll('contatos');
-  if (contatosCache.length === 0) {
-    contatosCache = JSON.parse(localStorage.getItem(STORAGE_CONTATOS)) || [];
-  }
-  return contatosCache;
 }
 
 async function registrarAcesso(evento, nome) {
@@ -1075,7 +1198,6 @@ async function descriptografarComPin(pin, saltB64, ivB64, cifradoB64, iter = ITE
 /* ---------- Backup ---------- */
 async function exportarBackupCompleto() {
   const perfis = await carregarPerfis();
-  const contatos = await carregarContatos();
   const historico = await idbGetAll('historico');
 
   const backupData = {
@@ -1083,7 +1205,6 @@ async function exportarBackupCompleto() {
     sistema: 'Certus',
     dataExportacao: new Date().toISOString(),
     perfis,
-    contatos,
     historico
   };
 
@@ -1122,7 +1243,6 @@ function executarImportacaoPerfil(e) {
       if (parsed.perfis && Array.isArray(parsed.perfis)) {
         if (!parsed.perfis.every(perfilValido)) throw new Error('Perfil inválido no backup.');
         for (const p of parsed.perfis) await idbPut('perfis', p);
-        if (parsed.contatos) for (const c of parsed.contatos) await idbPut('contatos', c);
         if (Array.isArray(parsed.historico)) for (const h of parsed.historico) if (h && h.tipo === 'acesso' && typeof h.id === 'string') await idbPut('historico', h);
         toast('Backup completo importado com sucesso!', 'success');
       } else if (parsed.nome && parsed.salt && parsed.cifrado) {
@@ -1160,6 +1280,7 @@ async function gerarParDeChaves() {
 
     document.getElementById('keypairResult').style.display = 'block';
     toast('Par de chaves gerado.', 'success');
+    atualizarOnboarding();
   } finally {
     btn.disabled = false;
     btn.innerText = 'Gerar Novo Par de Chaves';
@@ -1231,7 +1352,7 @@ async function renderPerfis() {
     });
   }
   atualizarBannerSessao();
-  atualizarOnboarding(perfis.length);
+  atualizarOnboarding();
 }
 
 async function entrarComPerfil(id) {
@@ -1254,6 +1375,9 @@ async function entrarComPerfil(id) {
     document.getElementById('privateKeyInput').value = privateKeyB64;
 
     registrarAcesso('entrada', perfil.nome);
+    lsSet(STORAGE_ENTROU, '1');
+    reiniciarTimerInatividade();
+    atualizarOnboarding();
     atualizarBannerSessao();
     toast(`Sessão iniciada como ${perfil.nome}.`, 'success');
     await aplicarIdentidadeDoDiretorio(perfil.publicKeyB64);
@@ -1284,6 +1408,7 @@ async function aplicarIdentidadeDoDiretorio(publicKeyB64) {
 }
 
 function logout() {
+  clearTimeout(timerInatividade);
   if (sessaoAtual) registrarAcesso('saida', sessaoAtual.nome);
   const campoNome = document.getElementById('signerNameInput');
   if (campoNome) { campoNome.readOnly = false; campoNome.title = ''; }
@@ -1600,6 +1725,8 @@ async function processarPDF() {
   if (!nomeResponsavel) { toast('Informe o nome do responsável pela chancela.', 'warning'); document.getElementById('signerNameInput').focus(); return; }
   if (!privateKeyB64) { toast('Informe a chave privada.', 'warning'); return; }
   if (!files || files.length === 0) { toast('Selecione pelo menos um arquivo PDF.', 'warning'); return; }
+  const msgLimite = mensagemLimites(files, true);
+  if (msgLimite) { toast(msgLimite, 'warning'); return; }
 
   try {
     const kidAtual = await keyIdDePublica(await derivarPublicaB64(privateKeyB64));
@@ -1619,6 +1746,23 @@ async function processarPDF() {
       if (!ok) return;
     }
   } catch (e) { toast('A chave privada informada não parece válida.', 'error'); return; }
+
+  try {
+    const avisos = [];
+    for (const f of files) {
+      const r = await detectarRiscosDoPDF(f);
+      if (r.assinado) avisos.push(`${f.name}: já tem assinatura digital, que será invalidada`);
+      if (r.chancelado) avisos.push(`${f.name}: já tem chancela Certus, que será substituída`);
+    }
+    if (avisos.length) {
+      const ok = await abrirModal({
+        title: 'Atenção antes de chancelar',
+        description: avisos.slice(0, 4).join(' • ') + (avisos.length > 4 ? ` • e mais ${avisos.length - 4} aviso(s)` : '') + '. Chancelar regrava o arquivo. Deseja continuar?',
+        confirmLabel: 'Chancelar mesmo assim'
+      });
+      if (!ok) return;
+    }
+  } catch (e) { console.warn('Certus:', e); }
 
   const iniciais = nomeParaIniciais(nomeResponsavel);
   btn.disabled = true;
@@ -1656,15 +1800,16 @@ async function processarPDF() {
 
       const pubKeyFingerprint = await keyIdDePublica(await derivarPublicaB64(privateKeyB64));
 
-      const pdfDoc = await PDFDocument.load(pdfBytes);
-      
-      pdfDoc.setTitle(`Documento Chancelado — ${file.name}`);
-      pdfDoc.setAuthor(nomeResponsavel);
-      pdfDoc.setSubject('Chancela Criptográfica e Validação de Segurança Certus');
-      pdfDoc.setKeywords(['Certus', 'ECDSA', 'SHA-256', 'Autenticidade', 'Segurança', 'ISO-32000']);
-      pdfDoc.setCreator('Certus Security Suite v3.0');
-      pdfDoc.setProducer('Certus Security Engine');
-      pdfDoc.setCreationDate(agora);
+      let pdfDoc;
+      try {
+        pdfDoc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+      } catch (errLoad) {
+        if (/encrypt/i.test(String(errLoad && ((errLoad.name || '') + ' ' + (errLoad.message || ''))))) {
+          throw new Error(`"${file.name}" está protegido por senha ou criptografia. Remova a proteção e tente novamente.`);
+        }
+        throw new Error(`Não foi possível ler "${file.name}": o arquivo está corrompido ou não é um PDF válido.`);
+      }
+      // Metadados originais (título, autor, datas de criação, criador) são preservados; só a modificação é atualizada.
       pdfDoc.setModificationDate(agora);
 
       const pages = pdfDoc.getPages();
@@ -1792,21 +1937,14 @@ async function processarPDF() {
       if (isBatch) {
         zip.file(montarNomeArquivoSaida(file.name), pdfFinalBytes);
       } else {
-        const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = montarNomeArquivoSaida(file.name);
-        link.click();
+        baixarBlob(new Blob([pdfFinalBytes], { type: 'application/pdf' }), montarNomeArquivoSaida(file.name));
       }
     }
 
     if (isBatch) {
       btn.innerHTML = `<span class="spinner"></span> Compactando lote (.zip)...`;
       const zipContent = await zip.generateAsync({ type: 'blob' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(zipContent);
-      link.download = `lote_chancelados_${Date.now()}.zip`;
-      link.click();
+      baixarBlob(zipContent, `lote_chancelados_${Date.now()}.zip`);
       toast(`${files.length} documentos chancelados e baixados em lote (.zip)!`, 'success');
     } else {
       toast('Documento chancelado com sucesso.', 'success');
@@ -1863,6 +2001,8 @@ async function validarPDF() {
   let publicKeyB64 = '';
 
   if (!fileInput.files[0]) { toast('Selecione um arquivo PDF para auditar.', 'warning'); return; }
+  const msgLimiteVal = mensagemLimites([fileInput.files[0]], false);
+  if (msgLimiteVal) { toast(msgLimiteVal, 'warning'); return; }
 
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Auditando...';
@@ -2323,11 +2463,7 @@ async function gerarLaudoOficialPDF() {
   pdfDoc.getPages().forEach((pg, idx) => desenharRodape(pg, idx + 1, totalPaginas));
 
   const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Laudo-Certus-${d.laudoId.substring(0, 8)}.pdf`;
-  link.click();
+  baixarBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `Laudo-Certus-${d.laudoId.substring(0, 8)}.pdf`);
 
   toast('Laudo de Verificação de Integridade gerado em PDF.', 'success');
 }
@@ -2336,15 +2472,18 @@ function copiarTexto(elementId) {
   navigator.clipboard.writeText(document.getElementById(elementId).innerText).then(() => toast('Copiado para a área de transferência.', 'success'));
 }
 async function gerarPedidoCadastro() {
-  const pub = document.getElementById('generatedPublicKey').value.trim();
+  let pub = document.getElementById('generatedPublicKey').value.trim();
   const nomeCampo = document.getElementById('saveProfileName');
-  const nome = nomeCampo.value.trim();
+  let nome = nomeCampo.value.trim();
+  if (!pub && perfisCache.length === 1) { pub = perfisCache[0].publicKeyB64; if (!nome) nome = perfisCache[0].nome; }
   if (!pub) { toast('Gere ou cole a chave pública primeiro.', 'warning'); return; }
   if (!nome) { toast('Informe seu nome no campo "Salvar neste dispositivo" para montar o pedido.', 'warning'); nomeCampo.focus(); return; }
   let keyId;
   try { keyId = await keyIdDePublica(pub); } catch (e) { toast('A chave pública informada não parece válida.', 'error'); return; }
   const h = new Date();
   const adicionadaEm = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+  lsSet(STORAGE_PEDIDO, '1');
+  atualizarOnboarding();
   abrirPedidoCadastro(JSON.stringify({ nome, publicKeyB64: pub, keyId, status: 'ativa', adicionadaEm }, null, 2), nome);
 }
 
@@ -2368,8 +2507,9 @@ function abrirPedidoCadastro(json, nome) {
   const acoes = document.createElement('div'); acoes.className = 'modal-actions';
   const btnCopiar = document.createElement('button'); btnCopiar.className = 'btn-submit'; btnCopiar.style.marginTop = '0'; btnCopiar.textContent = 'Copiar pedido';
   const btnEmail = document.createElement('button'); btnEmail.className = 'btn-secondary'; btnEmail.textContent = 'Abrir no Gmail';
+  const btnMailto = document.createElement('button'); btnMailto.className = 'btn-secondary'; btnMailto.textContent = 'E-mail padrão';
   const btnFechar = document.createElement('button'); btnFechar.className = 'btn-secondary'; btnFechar.textContent = 'Fechar';
-  acoes.append(btnCopiar, btnEmail, btnFechar);
+  acoes.append(btnCopiar, btnEmail, btnMailto, btnFechar);
   box.append(titulo, desc, area, acoes); overlay.appendChild(box); document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('open'));
   setTimeout(() => { area.focus(); area.select(); }, 60);
@@ -2379,7 +2519,7 @@ function abrirPedidoCadastro(json, nome) {
     navigator.clipboard.writeText(json).then(() => { btnCopiar.textContent = 'Copiado ✔'; toast('Pedido copiado. Agora envie ao responsável pelo diretório.', 'success'); })
       .catch(() => { area.focus(); area.select(); toast('Não foi possível copiar automaticamente: o texto está selecionado, use Ctrl+C.', 'warning'); });
   };
-  btnEmail.onclick = () => {
+  const montarEmail = () => {
     const dados = JSON.parse(json);
     const assunto = encodeURIComponent(`[Certus] Pedido de Cadastro de Chave — ${nome}`);
     const corpoTexto = [
@@ -2407,8 +2547,15 @@ function abrirPedidoCadastro(json, nome) {
       `${nome}`
     ].join('\n');
 
-    const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_RESPONSAVEL_DIRETORIO)}&su=${assunto}&body=${encodeURIComponent(corpoTexto)}`;
-    window.open(urlGmail, '_blank', 'noopener');
+    return { assunto, corpoTexto };
+  };
+  btnEmail.onclick = () => {
+    const { assunto, corpoTexto } = montarEmail();
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL_RESPONSAVEL_DIRETORIO)}&su=${assunto}&body=${encodeURIComponent(corpoTexto)}`, '_blank', 'noopener');
+  };
+  btnMailto.onclick = () => {
+    const { assunto, corpoTexto } = montarEmail();
+    window.location.href = `mailto:${EMAIL_RESPONSAVEL_DIRETORIO}?subject=${assunto}&body=${encodeURIComponent(corpoTexto)}`;
   };
   btnFechar.onclick = fechar;
   overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(); });
@@ -2446,12 +2593,12 @@ function aplicarTema(tema) {
 function alternarTema() {
   const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   const proximo = atual === 'dark' ? 'light' : 'dark';
-  localStorage.setItem(STORAGE_THEME, proximo);
+  lsSet(STORAGE_THEME, proximo);
   aplicarTema(proximo);
 }
 
 (function initTema() {
-  const salvo = localStorage.getItem(STORAGE_THEME);
+  const salvo = lsGet(STORAGE_THEME);
   if (salvo) {
     aplicarTema(salvo);
   } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -2459,21 +2606,173 @@ function alternarTema() {
   }
 })();
 
-/* ---------- Onboarding ---------- */
+/* ---------- Onboarding dinâmico ---------- */
 const STORAGE_ONBOARDING = 'certus_onboarding_dismissed';
+const STORAGE_PEDIDO = 'certus_pedido_cadastro';
+const STORAGE_ENTROU = 'certus_onb_entrou';
+let onboardAnterior = null;
+let onboardSeq = 0;
+let onboardDir = { quando: 0, dir: null };
+let onboardAbriuSozinho = false;
 
 function dispensarOnboarding() {
-  localStorage.setItem(STORAGE_ONBOARDING, '1');
-  const card = document.getElementById('onboardingCard');
-  if (card) card.style.display = 'none';
+  lsSet(STORAGE_ONBOARDING, '1');
+  const el = document.getElementById('onboard');
+  if (el) el.hidden = true;
 }
 
-function atualizarOnboarding(qtdPerfis) {
-  const card = document.getElementById('onboardingCard');
-  if (!card) return;
-  const dispensado = localStorage.getItem(STORAGE_ONBOARDING) === '1';
-  card.style.display = (!dispensado && qtdPerfis === 0) ? 'block' : 'none';
+function reabrirOnboarding() {
+  lsSet(STORAGE_ONBOARDING, '0');
+  onboardAnterior = null;
+  atualizarOnboarding().then(() => alternarPainelOnboarding(true));
 }
+
+function alternarPainelOnboarding(abrir) {
+  const painel = document.getElementById('onboardPanel');
+  const fab = document.getElementById('onboardFab');
+  if (!painel || !fab) return;
+  const mostrar = typeof abrir === 'boolean' ? abrir : painel.hidden;
+  painel.hidden = !mostrar;
+  fab.setAttribute('aria-expanded', String(mostrar));
+}
+
+function destacarElemento(seletor) {
+  const el = document.querySelector(seletor);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('onboard-target');
+  setTimeout(() => el.classList.remove('onboard-target'), 5000);
+  if (typeof el.focus === 'function') setTimeout(() => el.focus({ preventScroll: true }), 350);
+}
+
+function irParaPasso(passo) {
+  if (passo.acao) { passo.acao(); return; }
+  const btn = document.querySelector(`.side-nav-item[data-tab="${passo.aba}"]`);
+  if (btn) switchTab(passo.aba, btn);
+  setTimeout(() => destacarElemento(passo.alvo), 150);
+  if (window.innerWidth < 760) alternarPainelOnboarding(false);
+}
+
+async function calcularEstadoOnboarding() {
+  const perfis = await carregarPerfis();
+  const temPerfil = perfis.length > 0;
+  const temChaves = temPerfil || !!document.getElementById('generatedPublicKey').value.trim();
+  let cadastrada = false;
+  if (temPerfil) {
+    const agora = Date.now();
+    if (!onboardDir.dir || agora - onboardDir.quando > 30000) onboardDir = { quando: agora, dir: await carregarDiretorioChaves() };
+    if (onboardDir.dir) {
+      for (const p of perfis) {
+        try { if (await buscarChaveNoDiretorio(onboardDir.dir, await keyIdDePublica(p.publicKeyB64))) { cadastrada = true; break; } } catch (e) { /* chave inválida */ }
+      }
+    }
+  }
+  return { temChaves, temPerfil, cadastrada, pedido: lsGet(STORAGE_PEDIDO) === '1', entrou: !!sessaoAtual || lsGet(STORAGE_ENTROU) === '1' };
+}
+
+function montarPassosOnboarding(e) {
+  const passos = [
+    { id: 'chaves', titulo: 'Gerar seu par de chaves', desc: 'Na aba Chaves, clique em "Gerar Novo Par de Chaves".', feito: e.temChaves, rotulo: 'Ir para Chaves', aba: 'chaves', alvo: '#btnGerarChave' },
+    { id: 'perfil', titulo: 'Salvar o perfil com senha', desc: 'Informe seu nome e uma senha (mín. 8, com letras e números) para guardar a chave neste dispositivo.', feito: e.temPerfil, rotulo: 'Preencher agora', aba: 'chaves', alvo: '#saveProfileName', requer: e.temChaves },
+    { id: 'cadastro', titulo: e.cadastrada ? 'Chave cadastrada no diretório' : 'Pedir o cadastro da chave',
+      desc: e.cadastrada ? 'Você já é reconhecido pelo diretório oficial.' : (e.pedido ? 'Pedido gerado. Assim que o responsável incluir sua chave, este passo conclui sozinho.' : 'Gere o pedido e envie ao responsável pelo diretório oficial.'),
+      feito: e.cadastrada, aguardando: e.pedido && !e.cadastrada, rotulo: e.pedido ? 'Gerar pedido de novo' : 'Gerar pedido', acao: () => gerarPedidoCadastro(), requer: e.temPerfil || e.temChaves },
+    { id: 'entrar', titulo: 'Entrar e chancelar', desc: 'Entre com seu perfil e chancele o primeiro documento.', feito: e.entrou, rotulo: 'Ir para Entrar', aba: 'login', alvo: '.profile-card .btn-secondary', requer: e.temPerfil }
+  ];
+  let atualMarcado = false;
+  passos.forEach(p => {
+    if (p.feito) p.estado = 'feito';
+    else if (p.aguardando) p.estado = 'aguardando';
+    else if (p.requer === false) p.estado = 'bloqueado';
+    else if (!atualMarcado) { p.estado = 'atual'; atualMarcado = true; }
+    else p.estado = 'pendente';
+  });
+  return passos;
+}
+
+async function atualizarOnboarding() {
+  const wrap = document.getElementById('onboard');
+  if (!wrap) return;
+  const meu = ++onboardSeq;
+  if (lsGet(STORAGE_ONBOARDING) === '1') { wrap.hidden = true; return; }
+  const passos = montarPassosOnboarding(await calcularEstadoOnboarding());
+  if (meu !== onboardSeq) return;
+
+  const feitos = passos.filter(p => p.estado === 'feito').length;
+  const aguard = passos.filter(p => p.estado === 'aguardando').length;
+  const todos = feitos === passos.length;
+  if (todos && onboardAnterior === null) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  wrap.classList.toggle('pronto', todos);
+
+  const progresso = (feitos + aguard * 0.5) / passos.length;
+  document.getElementById('onboardBar').style.width = Math.round(progresso * 100) + '%';
+  document.getElementById('onboardRing').style.strokeDashoffset = String(94.25 * (1 - progresso));
+  document.getElementById('onboardFabText').textContent = todos ? 'Tudo pronto!' : `Primeiros passos · ${feitos}/${passos.length}`;
+  document.getElementById('onboardTitle').textContent = todos ? 'Tudo pronto! 🎉' : 'Primeiros passos';
+  document.getElementById('onboardSub').textContent = todos ? 'Você já pode chancelar documentos com segurança.' : (passos.find(p => p.estado === 'atual') ? 'Faltam poucos passos para chancelar.' : 'Aguardando o cadastro da sua chave.');
+  document.getElementById('onboardDispensar').textContent = todos ? 'Concluir' : 'Não mostrar novamente';
+
+  const lista = document.getElementById('onboardList');
+  lista.replaceChildren();
+  let concluiuAgora = false;
+  passos.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = `onboard-step estado-${p.estado}`;
+    if (onboardAnterior && onboardAnterior[p.id] && onboardAnterior[p.id] !== 'feito' && p.estado === 'feito') { li.classList.add('acabou-de-concluir'); concluiuAgora = true; }
+    const dot = document.createElement('span');
+    dot.className = 'onboard-dot';
+    dot.textContent = p.estado === 'feito' ? '✔' : (p.estado === 'aguardando' ? '⏳' : String(i + 1));
+    const corpo = document.createElement('div');
+    const t = document.createElement('div'); t.className = 'onboard-step-t'; t.textContent = p.titulo;
+    const d = document.createElement('div'); d.className = 'onboard-step-d'; d.textContent = p.desc;
+    corpo.append(t, d);
+    if (p.estado === 'atual' || (p.estado === 'aguardando' && p.id === 'cadastro')) {
+      const b = document.createElement('button');
+      b.className = p.estado === 'atual' ? 'btn-submit' : 'btn-link';
+      b.textContent = p.rotulo;
+      b.onclick = () => irParaPasso(p);
+      corpo.appendChild(b);
+    }
+    li.append(dot, corpo);
+    lista.appendChild(li);
+  });
+
+  const novoEstado = {}; passos.forEach(p => { novoEstado[p.id] = p.estado; });
+  const primeiraVez = onboardAnterior === null;
+  onboardAnterior = novoEstado;
+  if (primeiraVez && !onboardAbriuSozinho && !passos[0].feito) { onboardAbriuSozinho = true; alternarPainelOnboarding(true); }
+  else if (concluiuAgora) alternarPainelOnboarding(true);
+}
+
+/* ---------- Inatividade e fechamento da aba ---------- */
+let timerInatividade = null;
+function reiniciarTimerInatividade() {
+  clearTimeout(timerInatividade);
+  if (!sessaoAtual) return;
+  timerInatividade = setTimeout(() => {
+    if (!sessaoAtual) return;
+    logout();
+    toast('Sessão encerrada por inatividade. Entre novamente para chancelar.', 'info');
+  }, INATIVIDADE_MS);
+}
+['click', 'keydown', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, reiniciarTimerInatividade, { passive: true }));
+window.addEventListener('pagehide', () => {
+  ['privateKeyInput', 'generatedPrivateKey'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+});
+
+/* ---------- Foco preso nos modais ---------- */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const overlay = document.querySelector('.modal-overlay.open');
+  if (!overlay) return;
+  const foc = Array.from(overlay.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled && el.offsetParent !== null);
+  if (!foc.length) return;
+  const primeiro = foc[0], ultimo = foc[foc.length - 1];
+  if (!overlay.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+  else if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+});
 
 /* ---------- Sufixo do nome do arquivo ---------- */
 const STORAGE_SUFFIX = 'certus_file_suffix';
@@ -2482,17 +2781,17 @@ function salvarPreferenciaNomeArquivo() {
   const mode = document.getElementById('fileSuffixMode').value;
   const custom = document.getElementById('customSuffixInput').value;
   document.getElementById('customSuffixWrap').style.display = mode === 'custom' ? 'block' : 'none';
-  localStorage.setItem(STORAGE_SUFFIX, JSON.stringify({ mode, custom }));
+  lsSet(STORAGE_SUFFIX, JSON.stringify({ mode, custom }));
 }
 
 function carregarPreferenciaNomeArquivo() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_SUFFIX));
+    const saved = JSON.parse(lsGet(STORAGE_SUFFIX));
     if (!saved) return;
     document.getElementById('fileSuffixMode').value = saved.mode || '_chancelado';
     document.getElementById('customSuffixInput').value = saved.custom || '';
     document.getElementById('customSuffixWrap').style.display = saved.mode === 'custom' ? 'block' : 'none';
-  } catch (e) {}
+  } catch (e) { console.warn('Certus:', e); }
 }
 
 function montarNomeArquivoSaida(nomeOriginal) {
@@ -2533,14 +2832,39 @@ function obterDicaErro(motivo) {
 }
 
 /* ---------- Service Worker & Inicialização ---------- */
+function mostrarAvisoAtualizacao() {
+  if (document.getElementById('avisoAtualizacao')) return;
+  const bar = document.createElement('div');
+  bar.id = 'avisoAtualizacao'; bar.className = 'update-bar'; bar.setAttribute('role', 'alert');
+  const t = document.createElement('span'); t.textContent = 'Nova versão do Certus disponível.';
+  const b = document.createElement('button'); b.className = 'btn-submit'; b.textContent = 'Atualizar agora'; b.onclick = () => location.reload();
+  const x = document.createElement('button'); x.className = 'btn-link'; x.textContent = 'Depois'; x.onclick = () => bar.remove();
+  bar.append(t, b, x);
+  document.body.appendChild(bar);
+}
+
 if ('serviceWorker' in navigator) {
+  const tinhaControlador = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControlador) mostrarAvisoAtualizacao(); });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(APP_VERSION)}`).catch(e => console.warn('Certus: falha ao registrar o service worker', e));
   });
 }
 
 window.addEventListener('load', async () => {
-  await migrarLocalStorageParaIDB();
+  document.getElementById('appVersion').textContent = `Certus v${APP_VERSION}`;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    document.querySelectorAll('#dropZoneSign .drop-title').forEach(el => { el.textContent = 'Toque para selecionar o(s) PDF(s)'; });
+    document.querySelectorAll('#dropZoneVal .drop-title').forEach(el => { el.textContent = 'Toque para selecionar o PDF a ser auditado'; });
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { console.warn('Certus:', e); }
+  let timerResize = null;
+  const reposicionarNav = () => { clearTimeout(timerResize); timerResize = setTimeout(() => atualizarIndicadorNav(document.querySelector('.side-nav-item.active')), 120); };
+  window.addEventListener('resize', reposicionarNav);
+  window.addEventListener('orientationchange', reposicionarNav);
+  document.querySelectorAll('.drop-zone').forEach(z => z.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); z.click(); }
+  }));
   await limparHistoricoDeDocumentos();
   await renderPerfis();
   carregarPreferenciaNomeArquivo();

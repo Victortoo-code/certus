@@ -1,4 +1,7 @@
-const CACHE_NAME = 'certus-v7';
+// A versão vem da URL de registro (sw.js?v=X.Y.Z), definida pela constante APP_VERSION do index.html.
+// Mudar o APP_VERSION basta para trocar o service worker, renovar o cache e disparar o aviso de atualização.
+const VERSAO = new URL(self.location.href).searchParams.get('v') || 'dev';
+const CACHE_NAME = `certus-${VERSAO}`;
 const ASSETS = [
   './',
   './index.html',
