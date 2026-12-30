@@ -1,0 +1,20 @@
+name: Prontidão para produção
+# Execução manual (Actions > Prontidão para produção > Run workflow) antes de publicar.
+# Falha se o chaves.json ainda tiver chaves de exemplo/truncadas.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prontidao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - name: Diretório de chaves em modo estrito
+        run: npm run validar-chaves:producao
+      - name: Dependências idênticas aos pacotes oficiais
+        run: npm run verificar-vendor

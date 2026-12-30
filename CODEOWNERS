@@ -1,0 +1,7 @@
+# Responsável técnico e responsável pelo diretório de chaves (área dona: Jurídico).
+# Confirme que o usuário abaixo é o da conta corporativa no GitHub.
+# Por decisão do Jurídico (30/12/2026), por ora não há segundo aprovador nem aprovação da TI.
+*             @Victortoo-code
+
+# Quando houver substituto ou revisão da TI, ative a linha abaixo e exija "revisão dos donos do código" na proteção da main:
+# /chaves.json  @Victortoo-code @OUTRO-RESPONSAVEL
