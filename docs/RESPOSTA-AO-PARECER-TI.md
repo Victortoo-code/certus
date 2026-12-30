@@ -40,11 +40,8 @@ Segue o resumo do tratamento de cada ponto do parecer. As evidências estão no 
 ## 3. O que precisamos da TI e das demais áreas
 1. **Hospedagem:** domínio próprio, HTTPS, acesso restrito e cabeçalhos de segurança (`docs/HOSPEDAGEM.md`); repositório na organização, fora de conta pessoal e de GitHub Pages público.
 2. **Proteção da `main`:** Pull Request obrigatório com os testes passando. **Decisão do Jurídico (risco aceito, a revisitar quando houver substituto):** o cadastro e a revogação de chaves são feitos pelo responsável pelo diretório, **sem segundo aprovador e sem aprovação da TI**; os controles compensatórios estão em `docs/POLITICA-CHAVES-PUBLICAS.md`. Se a TI entender que é necessário revisão independente, indicar o revisor.
-3. **Chaves reais** da Secretaria Geral e da Auditoria e Compliance, seguindo `docs/POLITICA-CHAVES-PUBLICAS.md`.
-4. **Decisão do escopo (ADR-0001)** com Jurídico, TI e Segurança.
-5. **DPO:** PDFs antigos que contêm IP/localização e registro das finalidades do tratamento.
-6. **Substitutos** do responsável técnico e do responsável pelo diretório.
-7. **Testes em ambiente real:** navegadores e aparelhos, PDFs reais (inclusive o teste de ponta a ponta da S1 pedido pelo parecer ao time de segurança).
+3. **Decisão do escopo (ADR-0001)** com Jurídico, TI e Segurança.
+4. **Substitutos** do responsável técnico e do responsável pelo diretório.
 
 ## 4. Limitações conhecidas (declaradas)
 Hora do selo não confiável; regravação do PDF invalida assinaturas digitais existentes (o app avisa); sem cadeia de múltiplas chancelas; diretório não assinado; `'unsafe-inline'` na CSP; versões mais novas do pdf.js disponíveis, a avaliar com testes em navegador real.
