@@ -1,0 +1,14 @@
+{
+  "name": "certus",
+  "version": "1.0.0",
+  "description": "Certus - verificador de integridade de documentos PDF (Brisanet)",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "validar-chaves": "node scripts/validar-chaves.js chaves.json",
+    "validar-chaves:producao": "node scripts/validar-chaves.js chaves.json --strict",
+    "verificar-vendor": "node scripts/verificar-vendor-npm.js"
+  }
+}

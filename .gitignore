@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+.env
+# Nunca versionar chaves privadas ou backups de perfil
+*.pem
+*backup*.json

@@ -1,0 +1,17 @@
+[
+  {
+    "nome": "Nome do signatário (exatamente como deve aparecer nos documentos)",
+    "publicKeyB64": "COLE_AQUI_A_CHAVE_PUBLICA_GERADA_NO_CERTUS",
+    "keyId": "KEY ID MOSTRADO NO CERTUS (conferência)",
+    "status": "ativa",
+    "adicionadaEm": "2026-12-29"
+  },
+  {
+    "nome": "Exemplo de chave revogada",
+    "publicKeyB64": "COLE_AQUI_A_CHAVE_PUBLICA",
+    "status": "revogada",
+    "adicionadaEm": "2026-12-29",
+    "revogadaEm": "2027-01-15",
+    "motivoRevogacao": "Perda do dispositivo"
+  }
+]
