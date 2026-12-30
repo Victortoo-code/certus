@@ -101,13 +101,9 @@ Os rótulos 1.2.0, 1.2.1 e 1.3.0 usados internamente durante o desenvolvimento f
 ### Pendências conhecidas
 
 **Antes de ir para produção**
-- Cadastrar no `chaves.json` as chaves públicas reais (Secretaria Geral e Auditoria e Compliance); as atuais são placeholders.
-- Testar em navegadores e aparelhos reais: chancela e validação com PDFs reais, PDFs já assinados, protegidos por senha e em lote, download no iPhone, instalação na tela inicial e o layout de celular e de monitores grandes.
 - Hospedar em endereço interno HTTPS da Brisanet, no repositório da organização, e não em conta pessoal nem em GitHub Pages público.
 - Proteger a `main` (Pull Request obrigatório com o teste "Testes e validações" passando). Por decisão do Jurídico (30/12/2026), o cadastro e a revogação de chaves seguem **sem segundo aprovador e sem aprovação da TI** por ora (risco aceito, a revisitar quando houver substituto).
 - Definir o substituto do responsável técnico e o do responsável pelo diretório.
-- Avaliação do DPO sobre os PDFs antigos que contêm IP e localização.
-- Executar o teste de ponta a ponta do S1 com um PDF real com atualização incremental (recomendado pelo parecer ao time de segurança).
 
 **Limitações conhecidas**
 - A hora do selo é a do dispositivo; não é carimbo de tempo confiável.
