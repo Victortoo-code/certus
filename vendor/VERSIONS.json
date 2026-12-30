@@ -1,0 +1,11 @@
+[
+  { "pacote": "pdfjs-dist", "versao": "4.10.38", "licenca": "Apache-2.0", "arquivos": [
+    { "origem": "build/pdf.min.mjs", "destino": "pdf.min.mjs" },
+    { "origem": "build/pdf.worker.min.mjs", "destino": "pdf.worker.min.mjs" } ] },
+  { "pacote": "pdf-lib", "versao": "1.17.1", "licenca": "MIT", "arquivos": [
+    { "origem": "dist/pdf-lib.min.js", "destino": "pdf-lib.min.js" } ] },
+  { "pacote": "jszip", "versao": "3.10.1", "licenca": "MIT OR GPL-3.0-or-later", "arquivos": [
+    { "origem": "dist/jszip.min.js", "destino": "jszip.min.js" } ] },
+  { "pacote": "@fontsource-variable/inter", "versao": "6.0.1", "licenca": "OFL-1.1", "arquivos": [
+    { "origem": "files/inter-latin-wght-normal.woff2", "destino": "fonts/inter-latin-wght-normal.woff2" } ] }
+]
