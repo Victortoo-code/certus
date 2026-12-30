@@ -1,10 +1,10 @@
 [
   {
-    "nome": "Secretaria Geral",
-    "publicKeyB64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE..."
-  },
-  {
-    "nome": "Auditoria e Compliance",
-    "publicKeyB64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE..."
-  }
+  "nome": "Victor Morais",
+  "publicKeyB64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExHlQ7EdJsK5Xfz+meRos6aeiZ60LBYvn8sy5rdb8dPPwkBtNSWVEvofnOVpMqcMuZ9st9gCnJVb26M8uIFC78g==",
+  "keyId": "3625DBBF0D3159E8",
+  "status": "ativa",
+  "adicionadaEm": "2026-12-30"
+},
+  
 ]
