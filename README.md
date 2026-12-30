@@ -54,4 +54,4 @@ A versão é a constante `APP_VERSION` no `index.html`; o `sw.js` e o cache a ac
 Requisitos para a TI em `docs/HOSPEDAGEM.md` (HTTPS, domínio próprio, acesso restrito, cabeçalhos de segurança). **Não publicar em GitHub Pages público.**
 
 ## Licença e titularidade
-Software de uso interno da Brisanet. Titularidade e licenciamento a definir pelo Jurídico.
+Software de uso interno da Brisanet. Titularidade e licenciamento de Victor Morais.
